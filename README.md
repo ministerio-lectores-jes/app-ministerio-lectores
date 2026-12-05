@@ -9,7 +9,7 @@ individuales por WhatsApp.
 - **Next.js** (App Router, TypeScript) — panel de administración y páginas para lectores.
 - **Supabase** (Postgres) — base de datos. Esquema en `supabase/migrations/`.
 - **WhatsApp Business Cloud API** (oficial de Meta) — mensajes con plantillas aprobadas.
-- **Cron cada 5 minutos** que llama `/api/cron/recordatorios` con `Authorization: Bearer CRON_SECRET`. En el plan gratuito de Vercel el cron solo corre una vez al día, así que se usará `pg_cron` de Supabase o un servicio externo gratuito; `vercel.json` queda para un plan de pago.
+- **Cron cada 5 minutos** que llama `/api/cron/recordatorios` con `Authorization: Bearer CRON_SECRET`. En el plan gratuito de Vercel el cron solo corre una vez al día, así que se usará `pg_cron` de Supabase o un servicio externo gratuito.
 
 ## Reglas de recordatorios
 
