@@ -1,1 +1,52 @@
-# app-ministerio-lectores
+# App del Ministerio de Lectores
+
+App web instalable (PWA) para organizar el Ministerio de Lectores: integrantes y roles,
+horarios de misa editables, disponibilidad mensual, asignaciones y recordatorios
+individuales por WhatsApp.
+
+## Stack
+
+- **Next.js** (App Router, TypeScript) — panel de administración y páginas para lectores.
+- **Supabase** (Postgres) — base de datos. Esquema en `supabase/migrations/`.
+- **WhatsApp Business Cloud API** (oficial de Meta) — mensajes con plantillas aprobadas.
+- **Cron cada 5 minutos** que llama `/api/cron/recordatorios` con `Authorization: Bearer CRON_SECRET`. En el plan gratuito de Vercel el cron solo corre una vez al día, así que se usará `pg_cron` de Supabase o un servicio externo gratuito.
+
+## Reglas de recordatorios
+
+Cada asignación genera dos recordatorios (`src/lib/recordatorios.ts`):
+
+| Recordatorio | Cuándo | Horario de silencio |
+|---|---|---|
+| Previo 15 h | 15 horas antes de la misa | Si cae entre 10:00 p. m. y 7:00 a. m., se envía a las **9:00 p. m. del día anterior** |
+| Previo 1 h | 1 hora antes de la misa | Siempre se envía |
+
+Si la asignación se hace tarde y la hora ya pasó, el aviso sale de inmediato mientras la
+misa no haya empezado. Los mensajes llevan botones **Confirmo / No podré**.
+
+Zona horaria: `America/Ciudad_Juarez` (respeta horario de verano).
+
+## Horarios de misa
+
+La tabla `horario_misa` guarda el horario base por día de la semana y se edita en
+`/admin/misas`. Cuando un horario cambia a partir de una fecha, se cierra el anterior con
+*vigente hasta* y se agrega uno nuevo. Para cambiar una sola fecha se edita la misa de ese
+día (`misa.inicia_en`), sin tocar el horario base.
+
+## Desarrollo
+
+```bash
+cp .env.example .env.local   # llenar credenciales
+npm install
+npm test                     # pruebas de recordatorios y horarios
+npm run dev
+```
+
+## Plantillas de WhatsApp que hay que aprobar en Meta
+
+- `recordatorio_lectura` (Utilidad): «Hola {{1}}, te toca **{{2}}** el {{3}} a las {{4}} en {{5}}. ¿Confirmas?» con botones *Confirmo* / *No podré*.
+
+## Fases
+
+1. **MVP** — integrantes, horarios, disponibilidad por enlace, asignación y recordatorios.
+2. Lecturas del misal (solo cita bíblica hasta tener permiso escrito de la editorial), avisos y cumpleaños, suplentes.
+3. Finanzas con consulta por mensaje.

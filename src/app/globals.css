@@ -1,0 +1,14 @@
+:root { --morado: #5b2a86; --fondo: #faf8fc; --texto: #1d1a22; --borde: #ddd6e6; }
+@media (prefers-color-scheme: dark) {
+  :root { --fondo: #17141b; --texto: #eee9f3; --borde: #3a3342; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: var(--fondo); color: var(--texto); }
+.barra { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; padding: .75rem 1rem; background: var(--morado); }
+.barra a { color: #fff; text-decoration: none; margin-right: 1rem; }
+main { max-width: 960px; margin: 0 auto; padding: 1rem; }
+table { width: 100%; border-collapse: collapse; }
+th, td { border-bottom: 1px solid var(--borde); padding: .5rem; text-align: left; }
+input, select, button { font: inherit; padding: .35rem .5rem; }
+button { background: var(--morado); color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+.tabla-scroll { overflow-x: auto; }
