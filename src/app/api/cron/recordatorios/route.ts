@@ -10,7 +10,9 @@ import { nombreParaSaludo } from "@/lib/integrantes";
  * Envía los recordatorios pendientes cuya hora ya llegó.
  */
 export async function GET(req: Request) {
-  if (req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) {
+  const secreto = process.env.CRON_SECRET;
+  // Sin CRON_SECRET configurado la ruta queda cerrada (evita aceptar "Bearer undefined").
+  if (!secreto || req.headers.get("authorization") !== `Bearer ${secreto}`) {
     return NextResponse.json({ error: "no autorizado" }, { status: 401 });
   }
 
