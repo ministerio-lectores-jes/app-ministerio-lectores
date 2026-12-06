@@ -6,25 +6,48 @@ export const dynamic = "force-dynamic";
 
 const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
-function FilaHorario({ h }: { h?: HorarioMisa }) {
+function TarjetaHorario({ h }: { h?: HorarioMisa }) {
   return (
-    <tr>
-      <td colSpan={7}>
-        <form action={guardarHorario} style={{ display: "flex", flexWrap: "wrap", gap: ".5rem", alignItems: "center" }}>
-          {h && <input type="hidden" name="id" value={h.id} />}
-          <select name="dia_semana" defaultValue={h?.dia_semana ?? 0} aria-label="Día">
+    <form action={guardarHorario} className={`tarjeta-horario${h ? "" : " nuevo"}`}>
+      {h ? null : <h2>Agregar horario</h2>}
+      {h && <input type="hidden" name="id" value={h.id} />}
+      <div className="campos">
+        <label>
+          Día
+          <select name="dia_semana" defaultValue={h?.dia_semana ?? 0}>
             {DIAS.map((d, i) => <option key={d} value={i}>{d}</option>)}
           </select>
-          <input type="time" name="hora" defaultValue={h?.hora.slice(0, 5)} required aria-label="Hora" />
-          <input name="lugar" defaultValue={h?.lugar ?? "Templo"} aria-label="Lugar" />
-          <input type="number" name="lectores_requeridos" min={1} max={6} defaultValue={h?.lectores_requeridos ?? 3} aria-label="Lectores" style={{ width: "4rem" }} />
-          <input type="date" name="vigente_desde" defaultValue={h?.vigente_desde} aria-label="Vigente desde" />
-          <input type="date" name="vigente_hasta" defaultValue={h?.vigente_hasta ?? ""} aria-label="Vigente hasta" />
-          <label><input type="checkbox" name="activo" defaultChecked={h?.activo ?? true} /> Activo</label>
-          <button type="submit">{h ? "Guardar" : "Agregar"}</button>
-        </form>
-      </td>
-    </tr>
+        </label>
+        <label>
+          Hora
+          <input type="time" name="hora" defaultValue={h?.hora.slice(0, 5)} required />
+        </label>
+        <label className="ancho">
+          Lugar
+          <input name="lugar" defaultValue={h?.lugar ?? "Templo"} />
+        </label>
+        <label>
+          Lectores
+          <input type="number" name="lectores_requeridos" min={1} max={6} defaultValue={h?.lectores_requeridos ?? 3} />
+          <small>¿Cuántos necesita esta misa?</small>
+        </label>
+        <label>
+          Válido desde
+          <input type="date" name="vigente_desde" defaultValue={h?.vigente_desde} />
+        </label>
+        <label>
+          Válido hasta
+          <input type="date" name="vigente_hasta" defaultValue={h?.vigente_hasta ?? ""} />
+          <small>Vacío = sin fecha de fin</small>
+        </label>
+      </div>
+      <div className="fila">
+        <label className="casilla">
+          <input type="checkbox" name="activo" defaultChecked={h?.activo ?? true} /> Activo
+        </label>
+        <button type="submit">{h ? "Guardar cambios" : "Agregar horario"}</button>
+      </div>
+    </form>
   );
 }
 
@@ -39,21 +62,14 @@ export default async function HorariosMisa() {
     <section>
       <h1>Horarios de misa</h1>
       <p>
-        Horario base de cada semana. Si un horario cambia a partir de cierta fecha, pon la fecha
-        &ldquo;vigente hasta&rdquo; en el anterior y agrega el nuevo. Para cambiar solo una fecha concreta,
-        edítala en el calendario del mes.
+        El horario de cada semana. Si un horario cambia a partir de cierta fecha, pon la fecha en
+        &ldquo;Válido hasta&rdquo; del horario anterior y agrega el nuevo. Para cambiar solo un día en
+        particular, se hará desde el calendario del mes.
       </p>
-      {error && <p role="alert">No se pudo leer la tabla: {error.message}</p>}
-      <div className="tabla-scroll">
-        <table>
-          <thead>
-            <tr><th colSpan={7}>Día · Hora · Lugar · Lectores · Vigente desde · Vigente hasta · Activo</th></tr>
-          </thead>
-          <tbody>
-            {(data as HorarioMisa[] | null)?.map((h) => <FilaHorario key={h.id} h={h} />)}
-            <FilaHorario />
-          </tbody>
-        </table>
+      {error && <p role="alert" className="aviso-error">No se pudo leer la tabla: {error.message}</p>}
+      <div className="lista-horarios">
+        {(data as HorarioMisa[] | null)?.map((h) => <TarjetaHorario key={h.id} h={h} />)}
+        <TarjetaHorario />
       </div>
     </section>
   );

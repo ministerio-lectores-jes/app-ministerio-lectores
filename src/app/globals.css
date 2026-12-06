@@ -31,3 +31,29 @@ button:disabled { opacity: .6; cursor: default; }
 tr.inactivo td { opacity: .55; }
 .tiempo-liturgico { color: #fff; opacity: .85; font-size: .85rem; margin-left: .25rem; }
 .apodo { opacity: .7; }
+.sin-corte { white-space: nowrap; }
+.celda-accion { text-align: right; }
+
+/* Horarios de misa en tarjetas con etiquetas */
+.lista-horarios { display: flex; flex-direction: column; gap: 1rem; }
+.tarjeta-horario { border: 1px solid var(--borde); border-radius: 8px; padding: 1rem; display: flex; flex-direction: column; gap: .75rem; }
+.tarjeta-horario.nuevo { border-style: dashed; }
+.tarjeta-horario h2 { margin: 0; font-size: 1.1rem; }
+.tarjeta-horario .campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .75rem; }
+.tarjeta-horario .campos .ancho { grid-column: span 2; }
+.tarjeta-horario label { display: flex; flex-direction: column; gap: .25rem; font-size: .9rem; }
+.tarjeta-horario label.casilla { flex-direction: row; align-items: center; gap: .4rem; }
+.tarjeta-horario small { opacity: .7; font-size: .8rem; }
+
+/* En pantallas angostas, cada integrante se ve como tarjeta */
+@media (max-width: 640px) {
+  .tabla-tarjetas thead { display: none; }
+  .tabla-tarjetas, .tabla-tarjetas tbody, .tabla-tarjetas tr, .tabla-tarjetas td { display: block; width: 100%; }
+  .tabla-tarjetas tr { border: 1px solid var(--borde); border-radius: 8px; padding: .5rem .75rem; margin-bottom: .75rem; }
+  .tabla-tarjetas td { border: 0; padding: .2rem 0; display: flex; justify-content: space-between; gap: 1rem; }
+  .tabla-tarjetas td[data-etiqueta]::before { content: attr(data-etiqueta); font-weight: 600; opacity: .7; }
+  .tabla-tarjetas td.celda-nombre { font-weight: 600; font-size: 1.05rem; display: block; padding-bottom: .4rem; }
+  .tabla-tarjetas td.celda-nombre::before { content: none; }
+  .tabla-tarjetas td.celda-accion { justify-content: flex-end; }
+  .tarjeta-horario .campos .ancho { grid-column: auto; }
+}
