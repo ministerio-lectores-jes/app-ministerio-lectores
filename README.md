@@ -32,6 +32,20 @@ La tabla `horario_misa` guarda el horario base por día de la semana y se edita 
 *vigente hasta* y se agrega uno nuevo. Para cambiar una sola fecha se edita la misa de ese
 día (`misa.inicia_en`), sin tocar el horario base.
 
+## Integrantes y acceso
+
+- `/admin/personas` lista a los integrantes con buscador y filtros; `/admin/personas/nuevo` y
+  `/admin/personas/[id]` son el formulario de alta y edición.
+- Tipos: lector integrante, lector de apoyo, párroco, vicario, diácono y coordinador general de
+  ministerios (los tres últimos solo si existen en la parroquia).
+- Cumpleaños: día y mes obligatorios, año opcional (`cumple_dia`, `cumple_mes`, `cumple_anio`).
+- El celular se guarda en formato E.164; si se escriben 10 dígitos se agrega `+52`.
+- Solo entran a `/admin` los correos de la tabla `administrador`. Se inicia sesión con un enlace
+  que llega por correo (Supabase Auth, sin contraseña). Para dar de alta a un administrador:
+  `insert into administrador (correo, nombre) values ('correo@gmail.com', 'Nombre');`
+- En Supabase > Authentication > URL Configuration, agregar `https://<dominio>/auth/confirmar`
+  (y `http://localhost:3000/auth/confirmar` para desarrollo) en *Redirect URLs*.
+
 ## Desarrollo
 
 ```bash
