@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { exigirAdministrador } from "@/lib/sesion";
 import { supabaseServidor } from "@/lib/supabase";
 
 export async function guardarHorario(formData: FormData) {
+  await exigirAdministrador();
   const id = formData.get("id")?.toString() || undefined;
   const fila = {
     dia_semana: Number(formData.get("dia_semana")),
