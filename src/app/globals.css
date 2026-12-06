@@ -1,4 +1,4 @@
-:root { --morado: #5b2a86; --fondo: #faf8fc; --texto: #1d1a22; --borde: #ddd6e6; }
+:root { --morado: #5b2a86; /* se reemplaza con el color del tiempo litúrgico */ --fondo: #faf8fc; --texto: #1d1a22; --borde: #ddd6e6; }
 @media (prefers-color-scheme: dark) {
   :root { --fondo: #17141b; --texto: #eee9f3; --borde: #3a3342; }
 }
@@ -29,3 +29,4 @@ button:disabled { opacity: .6; cursor: default; }
 .aviso-error { background: #fde8e8; color: #8a1c1c; padding: .5rem .75rem; border-radius: 6px; }
 .sesion { display: flex; justify-content: flex-end; align-items: center; gap: .75rem; font-size: .9rem; margin-bottom: .5rem; }
 tr.inactivo td { opacity: .55; }
+.tiempo-liturgico { color: #fff; opacity: .85; font-size: .85rem; margin-left: .25rem; }
