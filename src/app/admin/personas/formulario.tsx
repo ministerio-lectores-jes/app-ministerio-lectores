@@ -24,6 +24,13 @@ export function FormularioIntegrante({ integrante }: { integrante?: Integrante }
       </label>
 
       <label>
+        ¿Cómo le dicen? *
+        <input name="apodo" defaultValue={i?.apodo ?? ""} placeholder="Por ejemplo: Mary" maxLength={40} required autoComplete="off" />
+        <small>Así lo saludaremos en los mensajes de WhatsApp.</small>
+        <ErrorCampo texto={e.apodo} />
+      </label>
+
+      <label>
         Celular de WhatsApp *
         <input name="celular" type="tel" inputMode="tel" placeholder="656 123 4567"
           defaultValue={i ? mostrarCelular(i.celular) : ""} required />

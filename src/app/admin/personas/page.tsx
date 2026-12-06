@@ -20,7 +20,7 @@ export default async function Integrantes({ searchParams }: { searchParams: Prom
   if (busqueda) {
     const digitos = busqueda.replace(/\D/g, "");
     consulta = consulta.or(
-      [`nombre.ilike.%${busqueda}%`, digitos.length >= 3 ? `celular.ilike.%${digitos}%` : ""]
+      [`nombre.ilike.%${busqueda}%`, `apodo.ilike.%${busqueda}%`, digitos.length >= 3 ? `celular.ilike.%${digitos}%` : ""]
         .filter(Boolean).join(","),
     );
   }
@@ -41,7 +41,7 @@ export default async function Integrantes({ searchParams }: { searchParams: Prom
       {guardado && <p role="status" className="aviso-ok">Se guardó a {guardado}.</p>}
 
       <form className="fila filtros" method="get">
-        <input name="q" defaultValue={q} placeholder="Buscar por nombre o celular" aria-label="Buscar" />
+        <input name="q" defaultValue={q} placeholder="Buscar por nombre, apodo o celular" aria-label="Buscar" />
         <select name="tipo" defaultValue={tipo} aria-label="Tipo">
           <option value="">Todos los tipos</option>
           {TIPOS_INTEGRANTE.map((t) => <option key={t.valor} value={t.valor}>{t.nombre}</option>)}
@@ -69,7 +69,7 @@ export default async function Integrantes({ searchParams }: { searchParams: Prom
           <tbody>
             {lista.map((p) => (
               <tr key={p.id} className={p.activo ? undefined : "inactivo"}>
-                <td>{p.nombre}</td>
+                <td>{p.nombre}{p.apodo && <span className="apodo"> ({p.apodo})</span>}</td>
                 <td>{mostrarCelular(p.celular)}</td>
                 <td>{nombreTipo(p.tipo)}</td>
                 <td>{mostrarCumple(p.cumple_dia, p.cumple_mes, p.cumple_anio)}</td>

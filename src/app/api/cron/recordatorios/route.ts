@@ -3,6 +3,7 @@ import { accionPendiente } from "@/lib/recordatorios";
 import { supabaseServidor } from "@/lib/supabase";
 import { enviarPlantilla, payloadCancelar, payloadConfirmar } from "@/lib/whatsapp";
 import { ZONA_PARROQUIA } from "@/lib/zona-horaria";
+import { nombreParaSaludo } from "@/lib/integrantes";
 
 /**
  * Se llama cada 5 minutos (Vercel Cron o Supabase pg_cron).
@@ -22,7 +23,7 @@ export async function GET(req: Request) {
       `id, tipo, programado_para,
        asignacion:asignacion_id (
          id, estado,
-         persona:persona_id ( nombre, celular, acepta_mensajes ),
+         persona:persona_id ( nombre, apodo, celular, acepta_mensajes ),
          puesto:puesto_id ( tipo, misa:misa_id ( inicia_en, lugar, cancelada ) )
        )`,
     )
@@ -69,7 +70,7 @@ export async function GET(req: Request) {
       const { id: waId } = await enviarPlantilla({
         para: persona.celular.replace(/^\+/, ""),
         plantilla: "recordatorio_lectura",
-        variables: [persona.nombre, NOMBRES_PUESTO[a.puesto.tipo] ?? a.puesto.tipo, fecha, hora, misa.lugar],
+        variables: [nombreParaSaludo(persona), NOMBRES_PUESTO[a.puesto.tipo] ?? a.puesto.tipo, fecha, hora, misa.lugar],
         botones: [payloadConfirmar(a.id), payloadCancelar(a.id)],
       });
       await db.from("recordatorio").update({ estado: "enviado", enviado_en: ahora.toISOString() }).eq("id", r.id);

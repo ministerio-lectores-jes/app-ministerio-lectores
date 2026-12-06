@@ -46,6 +46,14 @@ día (`misa.inicia_en`), sin tocar el horario base.
 - En Supabase > Authentication > URL Configuration, agregar `https://<dominio>/auth/confirmar`
   (y `http://localhost:3000/auth/confirmar` para desarrollo) en *Redirect URLs*.
 
+## Color según el tiempo litúrgico
+
+La barra y los botones toman el color del tiempo litúrgico de hoy (`src/lib/tiempo-liturgico.ts`):
+morado en Adviento y Cuaresma, rosa en Gaudete y Laetare, dorado (blanco litúrgico) en Navidad,
+Triduo y Pascua, rojo en Ramos, Viernes Santo y Pentecostés, y verde en Tiempo Ordinario. Usa la
+Epifanía de México (domingo entre el 2 y el 8 de enero). Más adelante, el color de cada día que
+indique el misal tendrá prioridad sobre el calculado (fiestas como el 8 y el 12 de diciembre).
+
 ## Desarrollo
 
 ```bash

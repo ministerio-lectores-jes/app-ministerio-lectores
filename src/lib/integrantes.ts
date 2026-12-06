@@ -18,6 +18,7 @@ export const MESES = [
 export interface Integrante {
   id: string;
   nombre: string;
+  apodo: string;
   celular: string;
   tipo: TipoIntegrante;
   cumple_dia: number;
@@ -67,6 +68,11 @@ function diasDelMes(mes: number, anio: number | null): number {
   return [4, 6, 9, 11].includes(mes) ? 30 : 31;
 }
 
+/** Cómo saludar a la persona: su apodo si lo tiene, si no su primer nombre. */
+export function nombreParaSaludo(p: { nombre: string; apodo?: string | null }): string {
+  return p.apodo?.trim() || p.nombre.trim().split(" ")[0];
+}
+
 export function mostrarCumple(dia: number, mes: number, anio: number | null): string {
   return `${dia} de ${MESES[mes - 1]}${anio ? ` de ${anio}` : ""}`;
 }
@@ -82,6 +88,10 @@ export function validarIntegrante(form: FormData, anioActual = new Date().getFul
 
   const nombre = texto("nombre").replace(/\s+/g, " ");
   if (nombre.length < 3) errores.nombre = "Escribe el nombre completo.";
+
+  const apodo = texto("apodo").replace(/\s+/g, " ");
+  if (!apodo) errores.apodo = "Escribe cómo le dicen, por ejemplo Mary.";
+  else if (apodo.length > 40) errores.apodo = "Máximo 40 letras.";
 
   const celular = normalizarCelular(texto("celular"));
   if (!celular) errores.celular = "Escribe los 10 dígitos del celular, por ejemplo 656 123 4567.";
@@ -109,6 +119,7 @@ export function validarIntegrante(form: FormData, anioActual = new Date().getFul
     ok: true,
     datos: {
       nombre,
+      apodo,
       celular: celular!,
       tipo: tipo as TipoIntegrante,
       cumple_dia: dia,

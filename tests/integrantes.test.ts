@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mostrarCelular, mostrarCumple, normalizarCelular, validarIntegrante } from "../src/lib/integrantes";
+import { mostrarCelular, mostrarCumple, nombreParaSaludo, normalizarCelular, validarIntegrante } from "../src/lib/integrantes";
 
 function formulario(campos: Record<string, string>) {
   const f = new FormData();
@@ -9,6 +9,7 @@ function formulario(campos: Record<string, string>) {
 
 const valido = {
   nombre: "  María   López ",
+  apodo: " Mary ",
   celular: "656 123 4567",
   tipo: "lector_integrante",
   cumple_dia: "15",
@@ -46,6 +47,7 @@ describe("validarIntegrante", () => {
       ok: true,
       datos: {
         nombre: "María López",
+        apodo: "Mary",
         celular: "+526561234567",
         tipo: "lector_integrante",
         cumple_dia: 15,
@@ -85,6 +87,12 @@ describe("validarIntegrante", () => {
     }
   });
 
+  it("exige el apodo", () => {
+    const r = validarIntegrante(formulario({ ...valido, apodo: "  " }), 2026);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errores.apodo).toBeDefined();
+  });
+
   it("lee las casillas de activo y permiso de mensajes", () => {
     const r = validarIntegrante(formulario({ ...valido, activo: "", acepta_mensajes: "on" }), 2026);
     expect(r.ok && r.datos.activo).toBe(false);
@@ -96,5 +104,12 @@ describe("mostrarCumple", () => {
   it("muestra el año solo si existe", () => {
     expect(mostrarCumple(15, 8, null)).toBe("15 de agosto");
     expect(mostrarCumple(1, 12, 1980)).toBe("1 de diciembre de 1980");
+  });
+});
+
+describe("nombreParaSaludo", () => {
+  it("usa el apodo y, si falta, el primer nombre", () => {
+    expect(nombreParaSaludo({ nombre: "María López", apodo: "Mary" })).toBe("Mary");
+    expect(nombreParaSaludo({ nombre: "María López", apodo: null })).toBe("María");
   });
 });
