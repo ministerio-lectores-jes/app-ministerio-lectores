@@ -30,3 +30,4 @@ button:disabled { opacity: .6; cursor: default; }
 .sesion { display: flex; justify-content: flex-end; align-items: center; gap: .75rem; font-size: .9rem; margin-bottom: .5rem; }
 tr.inactivo td { opacity: .55; }
 .tiempo-liturgico { color: #fff; opacity: .85; font-size: .85rem; margin-left: .25rem; }
+.apodo { opacity: .7; }
