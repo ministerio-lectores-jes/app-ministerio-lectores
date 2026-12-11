@@ -57,3 +57,10 @@ tr.inactivo td { opacity: .55; }
   .tabla-tarjetas td.celda-accion { justify-content: flex-end; }
   .tarjeta-horario .campos .ancho { grid-column: auto; }
 }
+
+/* Avisos */
+textarea { font: inherit; padding: .5rem; resize: vertical; }
+.aviso-info { background: #fff6dd; color: #6b4e00; padding: .5rem .75rem; border-radius: 6px; }
+.lista-casillas { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .4rem; margin-bottom: .5rem; }
+.formulario fieldset > label.casilla { margin: .25rem 0; }
+.vista-whatsapp { background: #dcf8c6; color: #111; border-radius: 8px; padding: .75rem; white-space: pre-wrap; font-family: inherit; max-width: 420px; }

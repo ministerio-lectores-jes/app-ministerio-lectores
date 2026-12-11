@@ -46,6 +46,17 @@ día (`misa.inicia_en`), sin tocar el horario base.
 - En Supabase > Authentication > URL Configuration, agregar `https://<dominio>/auth/confirmar`
   (y `http://localhost:3000/auth/confirmar` para desarrollo) en *Redirect URLs*.
 
+## Tablero de avisos
+
+`/admin/avisos` lista los avisos; `/admin/avisos/nuevo` los crea. Cada aviso tiene título (60 letras),
+texto (700 letras), los tipos de integrante a los que va dirigido y cuándo se envía (en cuanto se
+guarde o en un día y hora de Juárez). Se puede editar o cancelar mientras no haya salido.
+
+El cron de cada 5 minutos (`/api/cron/recordatorios`) también envía los avisos cuya hora ya llegó:
+crea un renglón en `aviso_envio` por cada integrante activo que acepta mensajes y lo manda por
+WhatsApp individual con la plantilla `aviso_ministerio`. No envía en el horario de silencio
+(10 p. m. a 7 a. m.) ni mientras WhatsApp no esté configurado; esos avisos esperan.
+
 ## Color según el tiempo litúrgico
 
 La barra y los botones toman el color del tiempo litúrgico de hoy (`src/lib/tiempo-liturgico.ts`):
@@ -78,6 +89,7 @@ npm run dev
 ## Plantillas de WhatsApp que hay que aprobar en Meta
 
 - `recordatorio_lectura` (Utilidad): «Hola {{1}}, te toca **{{2}}** el {{3}} a las {{4}} en {{5}}. ¿Confirmas?» con botones *Confirmo* / *No podré*.
+- `aviso_ministerio` (Utilidad): «Hola {{1}}, aviso del Ministerio de Lectores:\n\n*{{2}}*\n{{3}}\n\nDios te bendiga.» ({{3}} llega sin saltos de línea; los renglones se unen con « · »).
 
 ## Fases
 

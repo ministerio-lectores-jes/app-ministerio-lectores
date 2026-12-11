@@ -35,6 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <a href="/admin/misas">Horarios de misa</a>
             <a href="/admin/personas">Integrantes</a>
             <a href="/admin/calendario">Calendario</a>
+            <a href="/admin/avisos">Avisos</a>
           </nav>
         </header>
         <main>{children}</main>

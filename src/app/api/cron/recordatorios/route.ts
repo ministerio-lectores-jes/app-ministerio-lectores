@@ -4,10 +4,11 @@ import { supabaseServidor } from "@/lib/supabase";
 import { enviarPlantilla, payloadCancelar, payloadConfirmar } from "@/lib/whatsapp";
 import { ZONA_PARROQUIA } from "@/lib/zona-horaria";
 import { nombreParaSaludo } from "@/lib/integrantes";
+import { procesarAvisos } from "@/lib/envio-avisos";
 
 /**
  * Se llama cada 5 minutos (Vercel Cron o Supabase pg_cron).
- * Envía los recordatorios pendientes cuya hora ya llegó.
+ * Envía los recordatorios pendientes cuya hora ya llegó y los avisos programados.
  */
 export async function GET(req: Request) {
   const secreto = process.env.CRON_SECRET;
@@ -84,7 +85,14 @@ export async function GET(req: Request) {
     }
   }
 
-  return NextResponse.json({ procesados: resultados.length, resultados });
+  let avisos: unknown;
+  try {
+    avisos = await procesarAvisos(db, ahora);
+  } catch (e) {
+    avisos = { error: String(e) };
+  }
+
+  return NextResponse.json({ procesados: resultados.length, resultados, avisos });
 }
 
 const NOMBRES_PUESTO: Record<string, string> = {
