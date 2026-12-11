@@ -46,6 +46,18 @@ día (`misa.inicia_en`), sin tocar el horario base.
 - En Supabase > Authentication > URL Configuration, agregar `https://<dominio>/auth/confirmar`
   (y `http://localhost:3000/auth/confirmar` para desarrollo) en *Redirect URLs*.
 
+## Disponibilidad mensual
+
+`/admin/disponibilidad` muestra un mes (por defecto el siguiente). **Preparar el mes** crea las misas
+desde los horarios (cada misa copia los lectores del horario; 24 y 25 de diciembre piden al menos 4)
+y abre la disponibilidad con una fecha límite. Ahí mismo se cambia cuántos lectores necesita cada
+misa, se cancela una misa, se agregan misas especiales (Nochebuena, Vigilia Pascual) y se ve quién
+respondió y cuántos pueden en cada misa.
+
+Cada lector integrante o de apoyo tiene un enlace personal `/disponibilidad/<token>` donde marca las
+misas en las que sí puede, con un comentario opcional. Mientras WhatsApp no esté conectado, el botón
+**Enviar por WhatsApp** abre `wa.me` con el mensaje y el enlace ya escritos para mandarlo a mano.
+
 ## Tablero de avisos
 
 `/admin/avisos` lista los avisos; `/admin/avisos/nuevo` los crea. Cada aviso tiene título (60 letras),
