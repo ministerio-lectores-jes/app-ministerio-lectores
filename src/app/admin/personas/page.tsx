@@ -59,7 +59,7 @@ export default async function Integrantes({ searchParams }: { searchParams: Prom
       <p>{lista.length} {lista.length === 1 ? "persona" : "personas"}</p>
 
       <div className="tabla-scroll">
-        <table>
+        <table className="tabla-tarjetas">
           <thead>
             <tr>
               <th>Nombre</th><th>Celular</th><th>Tipo</th><th>Cumpleaños</th>
@@ -69,13 +69,15 @@ export default async function Integrantes({ searchParams }: { searchParams: Prom
           <tbody>
             {lista.map((p) => (
               <tr key={p.id} className={p.activo ? undefined : "inactivo"}>
-                <td>{p.nombre}{p.apodo && <span className="apodo"> ({p.apodo})</span>}</td>
-                <td>{mostrarCelular(p.celular)}</td>
-                <td>{nombreTipo(p.tipo)}</td>
-                <td>{mostrarCumple(p.cumple_dia, p.cumple_mes, p.cumple_anio)}</td>
-                <td>{p.acepta_mensajes ? "Sí acepta" : "Sin permiso"}</td>
-                <td>{p.activo ? "Activo" : "Inactivo"}</td>
-                <td><a href={`/admin/personas/${p.id}`}>Editar</a></td>
+                <td data-etiqueta="Nombre" className="celda-nombre">
+                  {p.nombre}{p.apodo && <span className="apodo"> ({p.apodo})</span>}
+                </td>
+                <td data-etiqueta="Celular" className="sin-corte">{mostrarCelular(p.celular)}</td>
+                <td data-etiqueta="Tipo">{nombreTipo(p.tipo)}</td>
+                <td data-etiqueta="Cumpleaños">{mostrarCumple(p.cumple_dia, p.cumple_mes, p.cumple_anio)}</td>
+                <td data-etiqueta="WhatsApp">{p.acepta_mensajes ? "Sí acepta" : "Sin permiso"}</td>
+                <td data-etiqueta="Estado">{p.activo ? "Activo" : "Inactivo"}</td>
+                <td className="celda-accion"><a href={`/admin/personas/${p.id}`}>Editar</a></td>
               </tr>
             ))}
             {lista.length === 0 && !error && (
