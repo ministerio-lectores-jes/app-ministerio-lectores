@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { supabaseServidor } from "@/lib/supabase";
-import { idsMarcados, periodoAbierto, rangoDelMes, type Periodo } from "@/lib/disponibilidad";
+import { misasDeDiasMarcados, periodoAbierto, rangoDelMes, type Periodo } from "@/lib/disponibilidad";
 
 /** Guarda lo que marcó el lector. Solo con su enlace personal y con el mes abierto. */
 export async function guardarDisponibilidad(form: FormData) {
@@ -18,10 +18,11 @@ export async function guardarDisponibilidad(form: FormData) {
 
   const [anio, mes] = periodo.mes.split("-").map(Number);
   const { desde, hasta } = rangoDelMes(anio, mes);
-  const { data: misas } = await db.from("misa").select("id")
+  const { data: misas } = await db.from("misa").select("id, inicia_en")
     .gte("inicia_en", desde.toISOString()).lt("inicia_en", hasta.toISOString()).eq("cancelada", false);
   const ids = (misas ?? []).map((m) => m.id);
-  const marcados = idsMarcados(form, ids);
+  const marcados = misasDeDiasMarcados(form, misas ?? []);
+  const diasMarcados = new Set(form.getAll("dia").map(String)).size;
   const ahora = new Date().toISOString();
 
   if (ids.length) {
@@ -37,5 +38,5 @@ export async function guardarDisponibilidad(form: FormData) {
     { onConflict: "periodo_id,persona_id" },
   );
 
-  redirect(`/disponibilidad/${token}?guardado=${marcados.size}`);
+  redirect(`/disponibilidad/${token}?guardado=${diasMarcados}`);
 }

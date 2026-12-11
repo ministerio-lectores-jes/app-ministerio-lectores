@@ -55,7 +55,7 @@ misa, se cancela una misa, se agregan misas especiales (Nochebuena, Vigilia Pasc
 respondió y cuántos pueden en cada misa.
 
 Cada lector integrante o de apoyo tiene un enlace personal `/disponibilidad/<token>` donde marca las
-misas en las que sí puede, con un comentario opcional. Mientras WhatsApp no esté conectado, el botón
+días en los que sí puede (no los horarios: esos los asigna la coordinación), con un comentario opcional. Mientras WhatsApp no esté conectado, el botón
 **Enviar por WhatsApp** abre `wa.me` con el mensaje y el enlace ya escritos para mandarlo a mano.
 
 ## Tablero de avisos

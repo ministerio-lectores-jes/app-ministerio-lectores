@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  agruparPorDia, enlaceWhatsApp, fechaLocal, finDelDia, idsMarcados, leerMes, lectoresSugeridos, mesSiguiente,
+  agruparPorDia, enlaceWhatsApp, fechaLocal, finDelDia, misasDeDiasMarcados, leerMes, lectoresSugeridos, mesSiguiente,
   nombreDia, periodoAbierto, rangoDelMes, textoInvitacion,
 } from "@/lib/disponibilidad";
 import { generarMisasDelMes } from "@/lib/horarios";
@@ -73,9 +73,14 @@ describe("periodo", () => {
     expect(periodoAbierto({ cerrado: true, cierra_en: "2026-12-26T06:59:00Z" }, ahora)).toBe(false);
     expect(periodoAbierto({ cerrado: false, cierra_en: "2026-12-19T00:00:00Z" }, ahora)).toBe(false);
   });
-  it("solo acepta misas del mes", () => {
+  it("un día marcado incluye todas sus misas", () => {
     const f = new FormData();
-    f.append("misa", "a"); f.append("misa", "zzz");
-    expect([...idsMarcados(f, ["a", "b"])]).toEqual(["a"]);
+    f.append("dia", "2026-12-06"); f.append("dia", "2026-12-31");
+    const misas = [
+      { id: "a", inicia_en: "2026-12-06T16:00:00Z" }, // 6 dic 9 a. m.
+      { id: "b", inicia_en: "2026-12-07T01:00:00Z" }, // 6 dic 6 p. m. (ya 7 en UTC)
+      { id: "c", inicia_en: "2026-12-13T16:00:00Z" },
+    ];
+    expect([...misasDeDiasMarcados(f, misas, Z)].sort()).toEqual(["a", "b"]);
   });
 });

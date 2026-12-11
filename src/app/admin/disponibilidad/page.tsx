@@ -77,10 +77,11 @@ export default async function DisponibilidadAdmin({ searchParams }: { searchPara
     : { data: [] as { persona_id: string; misa_id: string }[] };
 
   const porMisa = new Map<string, string[]>();
-  const porPersona = new Map<string, number>();
+  const fechaDeMisa = new Map(misas.map((m) => [m.id, fechaLocal(m.inicia_en)]));
+  const porPersona = new Map<string, Set<string>>();
   for (const d of disp ?? []) {
     porMisa.set(d.misa_id, [...(porMisa.get(d.misa_id) ?? []), d.persona_id]);
-    porPersona.set(d.persona_id, (porPersona.get(d.persona_id) ?? 0) + 1);
+    porPersona.set(d.persona_id, (porPersona.get(d.persona_id) ?? new Set()).add(fechaDeMisa.get(d.misa_id) ?? ""));
   }
   const respondio = new Map((respuestas ?? []).map((r) => [r.persona_id, r]));
   const apodos = new Map(lectores.map((l) => [l.id, nombreParaSaludo(l)]));
@@ -128,7 +129,7 @@ export default async function DisponibilidadAdmin({ searchParams }: { searchPara
       </p>
       <div className="tabla-scroll">
         <table className="tabla-tarjetas">
-          <thead><tr><th>Lector</th><th>Tipo</th><th>Respondió</th><th>Puede en</th><th></th></tr></thead>
+          <thead><tr><th>Lector</th><th>Tipo</th><th>Respondió</th><th>Puede</th><th></th></tr></thead>
           <tbody>
             {lectores.map((l) => {
               const enlace = `${origen}/disponibilidad/${l.token_acceso}`;
@@ -138,7 +139,7 @@ export default async function DisponibilidadAdmin({ searchParams }: { searchPara
                   <td data-etiqueta="Lector" className="celda-nombre">{l.nombre} <span className="apodo">({l.apodo})</span></td>
                   <td data-etiqueta="Tipo">{nombreTipo(l.tipo)}</td>
                   <td data-etiqueta="Respondió">{r ? "Sí" : "Pendiente"}{r?.comentario ? ` · «${r.comentario}»` : ""}</td>
-                  <td data-etiqueta="Puede en">{r ? `${porPersona.get(l.id) ?? 0} misas` : "—"}</td>
+                  <td data-etiqueta="Puede">{r ? `${porPersona.get(l.id)?.size ?? 0} días` : "—"}</td>
                   <td className="celda-accion">
                     <div className="fila" style={{ justifyContent: "flex-end" }}>
                       <a className="boton" target="_blank" rel="noreferrer"
@@ -175,7 +176,7 @@ export default async function DisponibilidadAdmin({ searchParams }: { searchPara
                 <label className="fila"><input type="checkbox" name="cancelada" defaultChecked={m.cancelada} /> Cancelada</label>
                 <button type="submit" className="secundario">Guardar</button>
                 <span className={falta ? "error-campo" : undefined}>
-                  Pueden {pueden.length} de {m.lectores_requeridos}
+                  Disponibles ese día: {pueden.length} (necesita {m.lectores_requeridos})
                   {pueden.length > 0 && `: ${pueden.map((id) => apodos.get(id) ?? "?").join(", ")}`}
                 </span>
               </form>

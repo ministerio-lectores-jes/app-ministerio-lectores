@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { supabaseServidor } from "@/lib/supabase";
 import {
-  agruparPorDia, horaMisa, nombreDia, nombreMes, rangoDelMes, type MisaDelMes, type Periodo,
+  agruparPorDia, nombreDia, nombreMes, rangoDelMes, type MisaDelMes, type Periodo,
 } from "@/lib/disponibilidad";
 import { nombreParaSaludo } from "@/lib/integrantes";
 import { guardarDisponibilidad } from "./acciones";
@@ -62,39 +62,38 @@ export default async function Disponibilidad({
       <h1>Hola, {saludo}</h1>
       {guardado !== undefined && (
         <p role="status" className="aviso-ok">
-          ¡Gracias! Guardamos tu disponibilidad ({guardado} {guardado === "1" ? "misa" : "misas"}). Puedes cambiarla
+          ¡Gracias! Guardamos tu disponibilidad ({guardado} {guardado === "1" ? "día" : "días"}). Puedes cambiarla
           con este mismo enlace hasta la fecha límite.
         </p>
       )}
       <p>
-        Marca las misas de <strong>{titulo}</strong> en las que <strong>sí puedes</strong> proclamar la Palabra.
+        Marca los días de <strong>{titulo}</strong> en los que <strong>sí puedes</strong> proclamar la Palabra. La coordinación te asignará la misa y el horario.
         Tienes hasta el <strong>{limite}</strong>.
       </p>
 
       <form action={guardarDisponibilidad}>
         <input type="hidden" name="token" value={token} />
         <input type="hidden" name="periodo" value={periodo.id} />
-        {agruparPorDia(misas).map(([fecha, delDia]) => (
-          <fieldset key={fecha} className="sin-borde">
-            <legend><strong>{nombreDia(fecha)}</strong>
-              {delDia[0].celebracion?.nombre && delDia[0].celebracion.nombre !== nombreDia(fecha) ? ` · ${delDia[0].celebracion.nombre}` : ""}
-            </legend>
-            {delDia.map((m) => (
-              <label key={m.id} className="opcion-misa">
-                <input type="checkbox" name="misa" value={m.id} defaultChecked={marcadas.has(m.id)} />
-                <span>{horaMisa(m.inicia_en)} · {m.lugar}</span>
+        <fieldset className="sin-borde">
+          <legend><strong>Días en que puedo</strong></legend>
+          {agruparPorDia(misas).map(([fecha, delDia]) => {
+            const especial = delDia.map((m) => m.celebracion?.nombre).find((n) => n && n !== nombreDia(fecha));
+            return (
+              <label key={fecha} className="opcion-misa">
+                <input type="checkbox" name="dia" value={fecha} defaultChecked={delDia.some((m) => marcadas.has(m.id))} />
+                <span>{nombreDia(fecha)}{especial ? <small> · {especial}</small> : null}</span>
               </label>
-            ))}
-          </fieldset>
-        ))}
-        {misas.length === 0 && <p>Todavía no hay misas cargadas para este mes.</p>}
+            );
+          })}
+        </fieldset>
+        {misas.length === 0 && <p>Todavía no hay días cargados para este mes.</p>}
 
         <label className="formulario" style={{ marginTop: "1rem" }}>
           Comentario (opcional)
           <textarea name="comentario" rows={2} maxLength={300} defaultValue={respuesta?.comentario ?? ""}
             placeholder="Por ejemplo: estaré fuera la última semana" />
         </label>
-        <p><small>Si no puedes en ninguna, deja todo sin marcar y presiona Guardar para que sepamos que ya respondiste.</small></p>
+        <p><small>Si no puedes ningún día, deja todo sin marcar y presiona Guardar para que sepamos que ya respondiste.</small></p>
         <button type="submit" style={{ width: "100%", padding: ".8rem", fontSize: "1.1rem" }}>Guardar mi disponibilidad</button>
       </form>
     </section>

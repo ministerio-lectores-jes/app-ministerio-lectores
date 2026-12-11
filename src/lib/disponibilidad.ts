@@ -105,7 +105,7 @@ export function periodoAbierto(p: Pick<Periodo, "cerrado" | "cierra_en">, ahora:
 
 /** Texto del mensaje para pedir la disponibilidad por WhatsApp (envío manual). */
 export function textoInvitacion(apodo: string, mes: string, enlace: string, limite: string): string {
-  return `Hola ${apodo}, ¿en qué misas de ${mes} puedes leer? Márcalo aquí antes del ${limite}: ${enlace} Dios te bendiga.`;
+  return `Hola ${apodo}, ¿qué días de ${mes} puedes leer? Márcalo aquí antes del ${limite}: ${enlace} Dios te bendiga.`;
 }
 
 /** Enlace que abre WhatsApp con el mensaje ya escrito para esa persona. */
@@ -113,8 +113,15 @@ export function enlaceWhatsApp(celularE164: string, texto: string): string {
   return `https://wa.me/${celularE164.replace(/\D/g, "")}?text=${encodeURIComponent(texto)}`;
 }
 
-/** De lo que se marcó en el formulario, solo los ids que sí pertenecen al mes. */
-export function idsMarcados(form: FormData, validos: string[]): Set<string> {
-  const permitidos = new Set(validos);
-  return new Set(form.getAll("misa").map(String).filter((id) => permitidos.has(id)));
+/**
+ * El lector marca días, no horarios. Devuelve los ids de las misas que caen en
+ * los días marcados (solo de las misas válidas del mes).
+ */
+export function misasDeDiasMarcados(
+  form: FormData,
+  misas: { id: string; inicia_en: string }[],
+  zona: string = ZONA_PARROQUIA,
+): Set<string> {
+  const dias = new Set(form.getAll("dia").map(String));
+  return new Set(misas.filter((m) => dias.has(fechaLocal(m.inicia_en, zona))).map((m) => m.id));
 }
