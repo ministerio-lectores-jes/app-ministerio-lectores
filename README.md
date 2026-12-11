@@ -9,7 +9,7 @@ individuales por WhatsApp.
 - **Next.js** (App Router, TypeScript) — panel de administración y páginas para lectores.
 - **Supabase** (Postgres) — base de datos. Esquema en `supabase/migrations/`.
 - **WhatsApp Business Cloud API** (oficial de Meta) — mensajes con plantillas aprobadas.
-- **Cron cada 5 minutos** que llama `/api/cron/recordatorios` con `Authorization: Bearer CRON_SECRET`. En el plan gratuito de Vercel el cron solo corre una vez al día, así que se usará `pg_cron` de Supabase o un servicio externo gratuito.
+- **Cron cada 5 minutos** que llama `/api/cron/recordatorios` con `Authorization: Bearer CRON_SECRET`. Se programará con `pg_cron` de Supabase o un servicio externo gratuito.
 
 ## Reglas de recordatorios
 
@@ -53,6 +53,18 @@ morado en Adviento y Cuaresma, rosa en Gaudete y Laetare, dorado (blanco litúrg
 Triduo y Pascua, rojo en Ramos, Viernes Santo y Pentecostés, y verde en Tiempo Ordinario. Usa la
 Epifanía de México (domingo entre el 2 y el 8 de enero). Más adelante, el color de cada día que
 indique el misal tendrá prioridad sobre el calculado (fiestas como el 8 y el 12 de diciembre).
+
+## Publicación
+
+La app se publica en **Netlify** (plan gratuito) desde la rama `main`: cada cambio fusionado se
+publica solo en `https://app-ministerio-lectores.netlify.app`. Netlify detecta Next.js sin
+configuración extra. El plan gratuito solo construye repositorios de organización si son
+públicos; el repositorio no guarda llaves ni datos, que viven en Netlify y en Supabase.
+
+Variables de entorno en Netlify (Project configuration > Environment variables):
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publishable key),
+`SUPABASE_SERVICE_ROLE_KEY` (secret key, marcada como secreta) y `APP_TIMEZONE`. Las de WhatsApp
+y `CRON_SECRET` se agregan al conectar Meta.
 
 ## Desarrollo
 
