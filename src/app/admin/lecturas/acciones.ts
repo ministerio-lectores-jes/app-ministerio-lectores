@@ -31,3 +31,16 @@ export async function cambiarTextoCompleto(form: FormData) {
   revalidatePath("/admin/lecturas");
   redirect(`/admin/lecturas${dia ? `?dia=${dia}` : ""}`);
 }
+
+/** Guarda el santoral de un día (como viene en el calendario del misal). */
+export async function guardarSantoral(form: FormData) {
+  await exigirAdministrador();
+  const fecha = form.get("fecha")?.toString() ?? "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) throw new Error("Fecha inválida");
+  const santoral = form.get("santoral")?.toString().trim().slice(0, 120) ?? "";
+  const { error } = await supabaseServidor().from("dia_liturgico")
+    .update({ santoral: santoral || null }).eq("fecha", fecha);
+  if (error) throw new Error(error.message);
+  revalidatePath("/admin/lecturas");
+  redirect(`/admin/lecturas?dia=${fecha}&guardado=santoral`);
+}

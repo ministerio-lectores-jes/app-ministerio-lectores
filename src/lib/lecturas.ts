@@ -17,6 +17,7 @@ export interface DiaLiturgico {
   fecha: string;
   nombre: string;
   color: string;
+  santoral?: string | null;
 }
 
 export interface LecturaDia {
