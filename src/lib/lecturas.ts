@@ -55,3 +55,16 @@ export async function enviarTextoCompleto(db: SupabaseClient): Promise<boolean> 
   const { data } = await db.from("ajuste").select("valor").eq("clave", "enviar_texto_completo").maybeSingle();
   return data?.valor === true;
 }
+
+/** Desde este día del mes se recuerda subir el misal del mes siguiente. */
+export const DIA_AVISO_MISAL = 20;
+
+/** Mes cuyo misal toca pedir hoy (hoy = "AAAA-MM-DD"), o null si todavía no es día de avisar. */
+export function misalPorPedir(hoy: string, dia = DIA_AVISO_MISAL): { anio: number; mes: number; desde: string; hasta: string } | null {
+  const [a, m, d] = hoy.split("-").map(Number);
+  if (d < dia) return null;
+  const anio = m === 12 ? a + 1 : a;
+  const mes = m === 12 ? 1 : m + 1;
+  const sig = mes === 12 ? `${anio + 1}-01` : `${anio}-${String(mes + 1).padStart(2, "0")}`;
+  return { anio, mes, desde: `${anio}-${String(mes).padStart(2, "0")}-01`, hasta: `${sig}-01` };
+}
