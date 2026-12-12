@@ -19,7 +19,7 @@ describe("cambio de horario en Ciudad Juárez", () => {
 
   it("propone el texto del aviso", () => {
     const [verano] = cambiosDelAnio(2027, "America/Ciudad_Juarez");
-    expect(textoAvisoCambio(verano).texto).toContain("entre semana de las 6:00 p. m. pasa a las 7:00 p. m.");
+    expect(textoAvisoCambio(verano).texto).toContain("6:00 p. m. (entre semana, sábado y domingo) pasan a las 7:00 p. m.");
     expect(textoAvisoCambio(verano).texto).toContain("del domingo 14 de marzo");
   });
 });

@@ -29,8 +29,8 @@ export async function aplicarCambioDeHorario(form: FormData) {
   const db = supabaseServidor();
   const { data, error } = await db.from("horario_misa").select("*").eq("activo", true).eq("hora", `${cambio.de}:00`);
   if (error) throw new Error(error.message);
-  // Solo misas entre semana: los domingos no cambian de hora.
-  const viejos = ((data ?? []) as HorarioMisa[]).filter((h) => h.dia_semana !== 0 && (!h.vigente_hasta || h.vigente_hasta >= fecha));
+  // Todas las misas de esa hora, cualquier día (entre semana, sábado y domingo).
+  const viejos = ((data ?? []) as HorarioMisa[]).filter((h) => !h.vigente_hasta || h.vigente_hasta >= fecha);
 
   const desde = localAUtc({ anio: +fecha.slice(0, 4), mes: +fecha.slice(5, 7), dia: +fecha.slice(8, 10), hora: 0, minuto: 0 });
   let movidas = 0;
