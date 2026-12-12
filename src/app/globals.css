@@ -158,3 +158,9 @@ body { background-image: url("/fondo-catolico.svg"); background-attachment: fixe
 .parroquia { margin: 0; font-size: 1.15rem; font-weight: 600; color: var(--morado); letter-spacing: .02em; }
 .parroquia + h1 { margin-top: .2rem; }
 .creditos { text-align: center; font-size: .85rem; opacity: .75; padding: 1.5rem 1rem 2rem; }
+
+/* Borrar misa: paso de confirmación */
+.enlace-borrar { margin-left: auto; color: #b42318; font-size: .9rem; }
+.confirmar-borrar { border: 2px solid #b42318; background: #fef3f2; color: #4a1410; border-radius: 8px; padding: 1rem; }
+.confirmar-borrar p { margin: 0 0 .6rem; }
+button.peligro { background: #b42318; }
