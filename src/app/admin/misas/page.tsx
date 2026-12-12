@@ -6,15 +6,15 @@ export const dynamic = "force-dynamic";
 
 const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
-function TarjetaHorario({ h }: { h?: HorarioMisa }) {
+function TarjetaHorario({ h, dia }: { h?: HorarioMisa; dia: number }) {
   return (
-    <form action={guardarHorario} className={`tarjeta-horario${h ? "" : " nuevo"}`}>
-      {h ? null : <h2>Agregar horario</h2>}
+    <form action={guardarHorario} id={h ? undefined : "agregar"} className={`tarjeta-horario${h ? "" : " nuevo"}`}>
+      {h ? null : <h2>Agregar misa del {DIAS[dia].toLowerCase()}</h2>}
       {h && <input type="hidden" name="id" value={h.id} />}
       <div className="campos">
         <label>
           Día
-          <select name="dia_semana" defaultValue={h?.dia_semana ?? 0}>
+          <select name="dia_semana" defaultValue={h?.dia_semana ?? dia}>
             {DIAS.map((d, i) => <option key={d} value={i}>{d}</option>)}
           </select>
         </label>
@@ -28,7 +28,7 @@ function TarjetaHorario({ h }: { h?: HorarioMisa }) {
         </label>
         <label>
           Lectores
-          <input type="number" name="lectores_requeridos" min={1} max={6} defaultValue={h?.lectores_requeridos ?? 3} />
+          <input type="number" name="lectores_requeridos" min={1} max={6} defaultValue={h?.lectores_requeridos ?? (dia === 0 ? 3 : 2)} />
           <small>¿Cuántos necesita esta misa?</small>
         </label>
         <label>
@@ -51,12 +51,19 @@ function TarjetaHorario({ h }: { h?: HorarioMisa }) {
   );
 }
 
-export default async function HorariosMisa() {
+export default async function HorariosMisa({ searchParams }: { searchParams: Promise<{ dia?: string }> }) {
+  const params = await searchParams;
+  const pedido = Number(params.dia);
+  const dia = Number.isInteger(pedido) && pedido >= 0 && pedido <= 6 ? pedido : 0;
+
   const { data, error } = await supabaseServidor()
     .from("horario_misa")
     .select("*")
     .order("dia_semana")
     .order("hora");
+  const horarios = (data as HorarioMisa[] | null) ?? [];
+  const delDia = horarios.filter((h) => h.dia_semana === dia);
+  const cuantas = (d: number) => horarios.filter((h) => h.dia_semana === d && h.activo).length;
 
   return (
     <section>
@@ -67,9 +74,32 @@ export default async function HorariosMisa() {
         particular, se hará desde el calendario del mes.
       </p>
       {error && <p role="alert" className="aviso-error">No se pudo leer la tabla: {error.message}</p>}
-      <div className="lista-horarios">
-        {(data as HorarioMisa[] | null)?.map((h) => <TarjetaHorario key={h.id} h={h} />)}
-        <TarjetaHorario />
+      <div className="horarios-layout">
+        <nav className="dias-semana" aria-label="Elige un día de la semana">
+          <p className="paso">1. Elige el día</p>
+          {DIAS.map((nombre, i) => {
+            const n = cuantas(i);
+            return (
+              <a key={nombre} href={`/admin/misas?dia=${i}`}
+                className={`dia-semana${n ? " con-misas" : " sin-misas"}${i === dia ? " elegido" : ""}`}
+                aria-current={i === dia ? "page" : undefined}>
+                <span>{nombre}</span>
+                <small>{n === 0 ? "sin misas" : n === 1 ? "1 misa" : `${n} misas`}</small>
+              </a>
+            );
+          })}
+          <a href={`/admin/misas?dia=${dia}#agregar`} className="boton agregar-misa">+ Agregar misa del {DIAS[dia].toLowerCase()}</a>
+          <p className="nota-especial">
+            ¿Una celebración especial (Navidad, Vigilia Pascual…)? Esa misa se agrega en{" "}
+            <a href="/admin/disponibilidad">Disponibilidad</a>, en el mes que toca.
+          </p>
+        </nav>
+        <div className="lista-horarios">
+          <p className="paso">2. Revisa o agrega las misas del {DIAS[dia].toLowerCase()}</p>
+          {delDia.length === 0 && <p>Todavía no hay misas el {DIAS[dia].toLowerCase()}. Agrégalas abajo.</p>}
+          {delDia.map((h) => <TarjetaHorario key={h.id} h={h} dia={dia} />)}
+          <TarjetaHorario key={`nuevo-${dia}`} dia={dia} />
+        </div>
       </div>
     </section>
   );

@@ -104,3 +104,24 @@ main:has(.calendario-layout) { max-width: 1200px; }
 .botones-dia { gap: .75rem; flex-wrap: wrap; }
 button.grande { padding: .7rem 1.2rem; font-size: 1.05rem; }
 .ancho-completo { width: 100%; }
+
+/* Horarios de misa: selector de días de la semana (colores de estado, no litúrgicos) */
+main:has(.horarios-layout) { max-width: 1200px; }
+.horarios-layout { display: grid; grid-template-columns: 220px 1fr; gap: 1.5rem; align-items: start; }
+.dias-semana { display: flex; flex-direction: column; gap: .4rem; position: sticky; top: 1rem; }
+.paso { margin: 0 0 .25rem; font-weight: bold; }
+.dia-semana { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .7rem .8rem; border-radius: 8px;
+  text-decoration: none; color: inherit; border: 2px solid transparent; font-size: 1.05rem; }
+.dia-semana small { font-size: .8rem; }
+.dia-semana.con-misas { background: #dbeafe; color: #1e3a8a; }
+.dia-semana.sin-misas { color: #8a8a8a; border-color: var(--borde); }
+.dia-semana.elegido { border-color: var(--texto); font-weight: bold; }
+@media (max-width: 800px) {
+  .horarios-layout { grid-template-columns: 1fr; }
+  .dias-semana { position: static; flex-direction: row; flex-wrap: wrap; }
+  .dias-semana .paso { width: 100%; }
+  .dia-semana { flex-direction: column; flex: 1 1 calc(25% - .4rem); padding: .5rem .3rem; font-size: .95rem; text-align: center; }
+}
+.agregar-misa { margin-top: .5rem; text-align: center; padding: .7rem .8rem; }
+.nota-especial { font-size: .85rem; opacity: .8; margin: .5rem 0 0; }
+@media (max-width: 800px) { .agregar-misa, .nota-especial { width: 100%; } }
