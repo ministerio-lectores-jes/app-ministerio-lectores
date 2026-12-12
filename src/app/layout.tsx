@@ -1,10 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { partesLocales } from "@/lib/zona-horaria";
-import { TONOS, tiempoLiturgico } from "@/lib/tiempo-liturgico";
+import { hoyLiturgico } from "@/lib/hoy";
 import { Menu } from "./menu";
 import "./globals.css";
 
-// El color se recalcula cada hora para cambiar solo con el tiempo litúrgico.
+// El color se recalcula cada hora: manda el color del día según el misal; si no está cargado, el del tiempo litúrgico.
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
@@ -13,20 +12,16 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
 };
 
-function tiempoDeHoy() {
-  const { anio, mes, dia } = partesLocales(new Date());
-  return tiempoLiturgico(anio, mes, dia);
+export async function generateViewport(): Promise<Viewport> {
+  return { themeColor: (await hoyLiturgico()).tono };
 }
 
-export function generateViewport(): Viewport {
-  return { themeColor: TONOS[tiempoDeHoy().color] };
-}
-
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const tiempo = tiempoDeHoy();
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const hoy = await hoyLiturgico();
+  const tiempo = hoy.tiempo;
   return (
     <html lang="es-MX">
-      <body style={{ "--morado": TONOS[tiempo.color] } as React.CSSProperties}>
+      <body style={{ "--morado": hoy.tono } as React.CSSProperties}>
         <header className="barra">
           <div>
             <a href="/">Ministerio de Lectores</a>
