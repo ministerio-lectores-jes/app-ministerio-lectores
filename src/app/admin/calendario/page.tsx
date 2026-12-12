@@ -136,16 +136,26 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
                     return <p key={m.id} className="inactivo"><strong>{horaMisa(m.inicia_en)}</strong> · {m.lugar} · Cancelada</p>;
                   }
                   const pueden = disponibles.get(m.id) ?? new Set<string>();
-                  const ofrecibles = personas.filter((p) => puedeOfrecerse(p, m));
+                  // Lectores de misa fija cuya misa es otra de este mismo día: se pueden elegir, con aviso.
+                  const fijosDeOtraMisa = personas.filter((p) => !puedeOfrecerse(p, m) &&
+                    delDia.some((o) => o.id !== m.id && !o.cancelada && esSuMisaFija(p, o)));
+                  const ofrecibles = [...personas.filter((p) => puedeOfrecerse(p, m)), ...fijosDeOtraMisa];
                   const fijos = ofrecibles.filter((p) => esSuMisaFija(p, m));
-                  const marcaron = ofrecibles.filter((p) => !esSuMisaFija(p, m) && pueden.has(p.id));
-                  const otros = ofrecibles.filter((p) => !esSuMisaFija(p, m) && !pueden.has(p.id));
+                  const marcaron = ofrecibles.filter((p) => !esSuMisaFija(p, m) && !fijosDeOtraMisa.includes(p) && pueden.has(p.id));
+                  const otros = ofrecibles.filter((p) => !esSuMisaFija(p, m) && !fijosDeOtraMisa.includes(p) && !pueden.has(p.id));
+                  // Quién ya está asignado en otra misa de este día, y a qué hora.
+                  const enOtraMisa: Record<string, string> = {};
+                  for (const o of delDia) {
+                    if (o.id === m.id || o.cancelada) continue;
+                    for (const pp of o.puesto) {
+                      const a = unaAsignacion(pp.asignacion);
+                      if (a && a.estado !== "cancelada") enOtraMisa[a.persona_id] = horaMisa(o.inicia_en);
+                    }
+                  }
                   const nombres = nombresPuesto(m.lectores_requeridos);
-                  const opcion = (x: Persona) => {
-                    const otra = delDia.find((o) => o.id !== m.id && !o.cancelada &&
-                      o.puesto.some((pp) => unaAsignacion(pp.asignacion)?.persona_id === x.id));
-                    return { id: x.id, texto: otra ? `${etiqueta(x)} · lee a las ${horaMisa(otra.inicia_en)}` : etiqueta(x) };
-                  };
+                  const opcion = (x: Persona) => ({
+                    id: x.id, texto: enOtraMisa[x.id] ? `${etiqueta(x)} · lee a las ${enOtraMisa[x.id]}` : etiqueta(x),
+                  });
                   return (
                     <form key={m.id} id={`misa-${m.id}`} action={guardarAsignaciones} className="tarjeta-horario">
                       <input type="hidden" name="misa" value={m.id} />
@@ -157,6 +167,7 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
                       {params.guardada === m.id && <p role="status" className="aviso-ok">Guardado.</p>}
                       <PuestosMisa
                         maxNombre={MAX_NOMBRE_PUESTO}
+                        enOtraMisa={enOtraMisa}
                         filas={nombres.map((propuesto, i) => {
                           const p = m.puesto.find((x) => x.orden === i + 1);
                           const a = p ? unaAsignacion(p.asignacion) : null;
@@ -164,6 +175,7 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
                         })}
                         grupos={[
                           { etiqueta: "Lector de misa fija", opciones: fijos.map(opcion) },
+                          { etiqueta: "Lector de misa fija de otra misa de hoy", opciones: fijosDeOtraMisa.map(opcion) },
                           { etiqueta: "Marcaron este día", opciones: marcaron.map(opcion) },
                           { etiqueta: "No marcaron este día", opciones: otros.map(opcion) },
                           { etiqueta: "Ya no disponibles", opciones: m.puesto

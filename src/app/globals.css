@@ -78,3 +78,4 @@ p.inactivo { opacity: .55; }
 .opcion-misa:has(input:checked) { border-color: var(--morado); background: color-mix(in srgb, var(--morado) 10%, transparent); }
 .sin-borde { border: 0; padding: 0; margin: 0 0 1rem; }
 .opcion-ocupada { color: #999; }
+.aviso-mismo-dia { color: #8a5a00; background: #fff4d6; border-radius: 4px; padding: .1rem .4rem; font-size: .9rem; }

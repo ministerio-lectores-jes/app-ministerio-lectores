@@ -10,8 +10,13 @@ const ESTADO: Record<string, string> = { confirmada: "✓ Confirmó", cancelada:
 /**
  * Renglones de una misa: nombre de la lectura + lector. Quien ya tiene una
  * lectura en esta misa aparece en gris (deshabilitado) en los demás renglones.
+ * Si ya lee en otra misa del mismo día se permite, pero se muestra un aviso.
  */
-export function PuestosMisa({ filas, grupos, maxNombre }: { filas: FilaPuesto[]; grupos: GrupoOpciones[]; maxNombre: number }) {
+export function PuestosMisa({ filas, grupos, maxNombre, enOtraMisa }: {
+  filas: FilaPuesto[]; grupos: GrupoOpciones[]; maxNombre: number;
+  /** persona → hora de otra misa del mismo día en la que ya está asignada. */
+  enOtraMisa: Record<string, string>;
+}) {
   const [elegidos, setElegidos] = useState(() => filas.map((f) => f.personaId));
 
   return (
@@ -36,6 +41,9 @@ export function PuestosMisa({ filas, grupos, maxNombre }: { filas: FilaPuesto[];
                 </optgroup>
               ))}
             </select>
+            {elegidos[i] && enOtraMisa[elegidos[i]] && (
+              <span className="aviso-mismo-dia">⚠ Ya está asignado a la misa de {enOtraMisa[elegidos[i]]} de este mismo día</span>
+            )}
             {estado && <span className={f.estado === "cancelada" ? "error-campo" : undefined}>{estado}</span>}
           </div>
         );
