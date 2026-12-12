@@ -9,7 +9,7 @@ export const MAX_TEXTO = 700;
 export const TIPOS_POR_DEFECTO: TipoIntegrante[] = ["lector_integrante", "lector_apoyo"];
 
 /** Nombre de la plantilla que hay que aprobar en Meta. */
-export const PLANTILLA_AVISO = "aviso_ministerio";
+export const PLANTILLA_AVISO = "aviso_lectores";
 
 export interface Aviso {
   id: string;
