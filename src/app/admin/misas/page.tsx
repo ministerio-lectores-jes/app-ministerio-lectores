@@ -51,7 +51,7 @@ function TarjetaHorario({ h, dia }: { h?: HorarioMisa; dia: number }) {
   );
 }
 
-export default async function HorariosMisa({ searchParams }: { searchParams: Promise<{ dia?: string }> }) {
+export default async function HorariosMisa({ searchParams }: { searchParams: Promise<{ dia?: string; cambio?: string }> }) {
   const params = await searchParams;
   const pedido = Number(params.dia);
   const dia = Number.isInteger(pedido) && pedido >= 0 && pedido <= 6 ? pedido : 0;
@@ -73,6 +73,11 @@ export default async function HorariosMisa({ searchParams }: { searchParams: Pro
         &ldquo;Válido hasta&rdquo; del horario anterior y agrega el nuevo. Para cambiar solo un día en
         particular, se hará desde el calendario del mes.
       </p>
+      {params.cambio && (
+        <p role="status" className="aviso-ok">
+          Listo: se cambiaron {params.cambio.split("-")[0]} horarios y {params.cambio.split("-")[1]} misas ya programadas (con sus recordatorios).
+        </p>
+      )}
       {error && <p role="alert" className="aviso-error">No se pudo leer la tabla: {error.message}</p>}
       <div className="horarios-layout">
         <nav className="dias-semana" aria-label="Elige un día de la semana">

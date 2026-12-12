@@ -125,3 +125,9 @@ main:has(.horarios-layout) { max-width: 1200px; }
 .agregar-misa { margin-top: .5rem; text-align: center; padding: .7rem .8rem; }
 .nota-especial { font-size: .85rem; opacity: .8; margin: .5rem 0 0; }
 @media (max-width: 800px) { .agregar-misa, .nota-especial { width: 100%; } }
+
+/* Aviso de cambio de horario de verano/invierno */
+.aviso-cambio-horario { max-width: 960px; margin: 0 auto 1rem; border: 2px solid #1e3a8a; background: #dbeafe; color: #1e3a8a; border-radius: 8px; padding: .75rem 1rem; }
+.aviso-cambio-horario p { margin: 0 0 .4rem; }
+.aviso-cambio-horario ol { margin: 0; padding-left: 1.2rem; display: grid; gap: .4rem; }
+.aviso-cambio-horario a { color: inherit; font-weight: bold; }

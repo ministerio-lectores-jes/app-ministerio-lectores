@@ -18,13 +18,16 @@ interface Props {
   /** Valor inicial del campo de fecha (hora de Juárez), p. ej. "2026-12-12T18:00". */
   fechaInicial: string;
   minimo: string;
+  /** Texto propuesto para un aviso nuevo (p. ej. cambio de horario). */
+  tituloInicial?: string;
+  textoInicial?: string;
 }
 
-export function FormularioAviso({ aviso, conteo, fechaInicial, minimo }: Props) {
+export function FormularioAviso({ aviso, conteo, fechaInicial, minimo, tituloInicial, textoInicial }: Props) {
   const [estado, accion, guardando] = useActionState<EstadoFormularioAviso, FormData>(guardarAviso, {});
   const e = estado.errores ?? {};
-  const [titulo, setTitulo] = useState(aviso?.titulo ?? "");
-  const [texto, setTexto] = useState(aviso?.texto ?? "");
+  const [titulo, setTitulo] = useState(aviso?.titulo ?? tituloInicial ?? "");
+  const [texto, setTexto] = useState(aviso?.texto ?? textoInicial ?? "");
   const [tipos, setTipos] = useState<string[]>(aviso?.tipos ?? TIPOS_POR_DEFECTO);
   const [cuando, setCuando] = useState(aviso ? "programar" : "ahora");
   const [fecha, setFecha] = useState(fechaInicial);
