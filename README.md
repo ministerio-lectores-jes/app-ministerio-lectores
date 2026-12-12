@@ -100,8 +100,8 @@ npm run dev
 
 ## Plantillas de WhatsApp que hay que aprobar en Meta
 
-- `recordatorio_lectura` (Utilidad): «Hola {{1}}, te toca **{{2}}** el {{3}} a las {{4}} en {{5}}. ¿Confirmas?» con botones *Confirmo* / *No podré*.
-- `aviso_ministerio` (Utilidad): «Hola {{1}}, aviso del Ministerio de Lectores:\n\n*{{2}}*\n{{3}}\n\nDios te bendiga.» ({{3}} llega sin saltos de línea; los renglones se unen con « · »).
+- `recordatorio_lectura` (Utilidad): «Hola {{1}}, te escribimos del Ministerio de Lectores para recordarte que te toca proclamar la *{{2}}* el {{3}} a las {{4}} en {{5}}. Por favor confirma tu asistencia con uno de los botones de abajo. ¡Gracias por tu servicio!» con botones *Confirmo* / *No podré*.
+- `aviso_ministerio` (Utilidad): «Hola {{1}}, te compartimos un aviso del Ministerio de Lectores de la parroquia:\n\n*{{2}}*\n{{3}}\n\nSi tienes dudas, comunícate con la coordinación. Dios te bendiga.» ({{3}} llega sin saltos de línea; los renglones se unen con « · »).
 
 ## Fases
 

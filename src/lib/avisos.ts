@@ -94,7 +94,7 @@ export function textoParaPlantilla(texto: string): string {
 
 /** Cómo se verá el mensaje en WhatsApp (para la vista previa). */
 export function vistaPrevia(saludo: string, titulo: string, texto: string): string {
-  return `Hola ${saludo}, aviso del Ministerio de Lectores:\n\n*${titulo || "Título"}*\n${textoParaPlantilla(texto) || "Texto del aviso"}\n\nDios te bendiga.`;
+  return `Hola ${saludo}, te compartimos un aviso del Ministerio de Lectores de la parroquia:\n\n*${titulo || "Título"}*\n${textoParaPlantilla(texto) || "Texto del aviso"}\n\nSi tienes dudas, comunícate con la coordinación. Dios te bendiga.`;
 }
 
 /** ¿Este instante cae en el horario de silencio (10 p. m. a 7 a. m.)? */
