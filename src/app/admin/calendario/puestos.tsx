@@ -46,7 +46,7 @@ export function PuestosMisa({ prefijo, filas, grupos, maxNombre, enOtraMisa }: {
             {elegidos[i] && enOtraMisa[elegidos[i]] && (
               <span className="aviso-mismo-dia">⚠ Ya está asignado a la misa de {enOtraMisa[elegidos[i]]} de este mismo día</span>
             )}
-            {estado && <span className={f.estado === "cancelada" ? "error-campo" : undefined}>{estado}</span>}
+            {estado && <span className={f.estado === "cancelada" ? "estado-no-podra" : undefined}>{estado}</span>}
           </div>
         );
       })}
