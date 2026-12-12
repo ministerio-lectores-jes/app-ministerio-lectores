@@ -70,7 +70,7 @@ export function textoAvisoCambio(c: CambioHorario) {
     titulo: c.tipo === "verano" ? "Cambio a horario de verano" : "Cambio a horario de invierno",
     texto:
       `A partir del ${cuando} empieza el horario de ${c.tipo}. ` +
-      `La misa de las ${hora12(c.de)} pasa a las ${hora12(c.a)}. ` +
+      `La misa entre semana de las ${hora12(c.de)} pasa a las ${hora12(c.a)}. ` +
       `Si te toca leer en esa misa, llega con tiempo a la nueva hora. ¡Gracias!`,
   };
 }
