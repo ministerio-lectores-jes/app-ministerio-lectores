@@ -4,6 +4,7 @@ import {
   agruparPorDia, nombreDia, nombreMes, rangoDelMes, type MisaDelMes, type Periodo,
 } from "@/lib/disponibilidad";
 import { nombreParaSaludo } from "@/lib/integrantes";
+import { pideDisponibilidad, type MisaAsignable } from "@/lib/calendario";
 import { guardarDisponibilidad } from "./acciones";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ export default async function Disponibilidad({
   if (!/^[0-9a-f-]{36}$/i.test(token)) notFound();
 
   const db = supabaseServidor();
-  const { data: persona } = await db.from("persona").select("id, nombre, apodo")
+  const { data: persona } = await db.from("persona").select("id, nombre, apodo, tipo, misa_fija_horario_id, lee_entre_semana")
     .eq("token_acceso", token).eq("activo", true).maybeSingle();
   if (!persona) notFound();
   const saludo = nombreParaSaludo(persona);
@@ -41,10 +42,12 @@ export default async function Disponibilidad({
   const [anio, mes] = periodo.mes.split("-").map(Number);
   const { desde, hasta } = rangoDelMes(anio, mes);
   const { data: misasData } = await db.from("misa")
-    .select("id, inicia_en, lugar, lectores_requeridos, cancelada, celebracion:celebracion_id ( fecha, nombre )")
+    .select("id, horario_id, inicia_en, lugar, lectores_requeridos, cancelada, celebracion:celebracion_id ( fecha, nombre, tipo )")
     .gte("inicia_en", desde.toISOString()).lt("inicia_en", hasta.toISOString())
     .eq("cancelada", false).order("inicia_en");
-  const misas = (misasData ?? []) as unknown as MisaDelMes[];
+  // Al lector de misa fija solo se le preguntan los días entre semana.
+  const misas = ((misasData ?? []) as unknown as (MisaDelMes & MisaAsignable)[]).filter((m) => pideDisponibilidad(persona, m));
+  const soloEntreSemana = persona.tipo === "lector_misa_fija";
   const { data: previas } = misas.length
     ? await db.from("disponibilidad").select("misa_id, puede").eq("persona_id", persona.id).in("misa_id", misas.map((m) => m.id))
     : { data: [] as { misa_id: string; puede: boolean }[] };
@@ -67,7 +70,7 @@ export default async function Disponibilidad({
         </p>
       )}
       <p>
-        Marca los días de <strong>{titulo}</strong> en los que <strong>sí puedes</strong> proclamar la Palabra. La coordinación te asignará la misa y el horario.
+        Marca los días de <strong>{titulo}</strong> en los que <strong>sí puedes</strong> proclamar la Palabra{soloEntreSemana ? " entre semana (tu misa de siempre ya está apartada para ti)" : ""}. La coordinación te asignará la misa y el horario.
         Tienes hasta el <strong>{limite}</strong>.
       </p>
 

@@ -7,6 +7,8 @@ import { supabaseServidor } from "@/lib/supabase";
 import { generarMisasDelMes, type HorarioMisa } from "@/lib/horarios";
 import { claveMes, esDomingo, finDelDia, leerMes, lectoresSugeridos, nombreDia } from "@/lib/disponibilidad";
 import { localAUtc } from "@/lib/zona-horaria";
+import { llenarMisasFijas } from "@/lib/asignaciones-db";
+import { rangoDelMes } from "@/lib/disponibilidad";
 
 const volver = (mes: string, extra = "") => redirect(`/admin/disponibilidad?mes=${mes}${extra}`);
 
@@ -54,6 +56,10 @@ export async function prepararMes(form: FormData) {
     { onConflict: "mes" },
   );
   if (e3) throw new Error(e3.message);
+
+  // Los lectores de misa fija quedan asignados desde ya.
+  const { desde, hasta } = rangoDelMes(m.anio, m.mes);
+  await llenarMisasFijas(db, desde, hasta);
 
   revalidatePath("/admin/disponibilidad");
   volver(clave, `&listo=${misas.length}`);

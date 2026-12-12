@@ -27,7 +27,7 @@ export async function GET(req: Request) {
        asignacion:asignacion_id (
          id, estado,
          persona:persona_id ( nombre, apodo, celular, acepta_mensajes ),
-         puesto:puesto_id ( tipo, misa:misa_id ( inicia_en, lugar, cancelada ) )
+         puesto:puesto_id ( nombre, misa:misa_id ( inicia_en, lugar, cancelada ) )
        )`,
     )
     .eq("estado", "pendiente")
@@ -73,7 +73,7 @@ export async function GET(req: Request) {
       const { id: waId } = await enviarPlantilla({
         para: persona.celular.replace(/^\+/, ""),
         plantilla: "recordatorio_lectura",
-        variables: [nombreParaSaludo(persona), NOMBRES_PUESTO[a.puesto.tipo] ?? a.puesto.tipo, fecha, hora, misa.lugar],
+        variables: [nombreParaSaludo(persona), a.puesto.nombre, fecha, hora, misa.lugar],
         botones: [payloadConfirmar(a.id), payloadCancelar(a.id)],
       });
       await db.from("recordatorio").update({ estado: "enviado", enviado_en: ahora.toISOString() }).eq("id", r.id);
@@ -94,11 +94,3 @@ export async function GET(req: Request) {
 
   return NextResponse.json({ procesados: resultados.length, resultados, avisos });
 }
-
-const NOMBRES_PUESTO: Record<string, string> = {
-  primera_lectura: "Primera lectura",
-  salmo: "Salmo responsorial",
-  segunda_lectura: "Segunda lectura",
-  preces: "Oración de los fieles",
-  monicion: "Moniciones",
-};

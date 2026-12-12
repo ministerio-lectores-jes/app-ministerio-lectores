@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { supabaseServidor } from "@/lib/supabase";
 import { misasDeDiasMarcados, periodoAbierto, rangoDelMes, type Periodo } from "@/lib/disponibilidad";
+import { pideDisponibilidad, type MisaAsignable } from "@/lib/calendario";
 
 /** Guarda lo que marcó el lector. Solo con su enlace personal y con el mes abierto. */
 export async function guardarDisponibilidad(form: FormData) {
@@ -11,17 +12,18 @@ export async function guardarDisponibilidad(form: FormData) {
   if (!/^[0-9a-f-]{36}$/i.test(token) || !/^[0-9a-f-]{36}$/i.test(periodoId)) redirect("/");
 
   const db = supabaseServidor();
-  const { data: persona } = await db.from("persona").select("id").eq("token_acceso", token).eq("activo", true).maybeSingle();
+  const { data: persona } = await db.from("persona").select("id, tipo, misa_fija_horario_id, lee_entre_semana").eq("token_acceso", token).eq("activo", true).maybeSingle();
   const { data: periodo } = await db.from("periodo_disponibilidad").select("*").eq("id", periodoId).maybeSingle<Periodo>();
   if (!persona || !periodo) redirect("/");
   if (!periodoAbierto(periodo)) redirect(`/disponibilidad/${token}?cerrado=1`);
 
   const [anio, mes] = periodo.mes.split("-").map(Number);
   const { desde, hasta } = rangoDelMes(anio, mes);
-  const { data: misas } = await db.from("misa").select("id, inicia_en")
+  const { data: todas } = await db.from("misa").select("id, horario_id, inicia_en, celebracion:celebracion_id ( tipo )")
     .gte("inicia_en", desde.toISOString()).lt("inicia_en", hasta.toISOString()).eq("cancelada", false);
-  const ids = (misas ?? []).map((m) => m.id);
-  const marcados = misasDeDiasMarcados(form, misas ?? []);
+  const misas = ((todas ?? []) as unknown as ({ id: string } & MisaAsignable)[]).filter((m) => pideDisponibilidad(persona, m));
+  const ids = misas.map((m) => m.id);
+  const marcados = misasDeDiasMarcados(form, misas);
   const diasMarcados = new Set(form.getAll("dia").map(String)).size;
   const ahora = new Date().toISOString();
 
