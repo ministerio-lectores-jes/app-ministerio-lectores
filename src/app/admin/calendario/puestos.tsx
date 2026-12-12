@@ -12,7 +12,9 @@ const ESTADO: Record<string, string> = { confirmada: "✓ Confirmó", cancelada:
  * lectura en esta misa aparece en gris (deshabilitado) en los demás renglones.
  * Si ya lee en otra misa del mismo día se permite, pero se muestra un aviso.
  */
-export function PuestosMisa({ filas, grupos, maxNombre, enOtraMisa }: {
+export function PuestosMisa({ prefijo, filas, grupos, maxNombre, enOtraMisa }: {
+  /** Antepuesto al nombre de cada campo, para varias misas en un mismo formulario. */
+  prefijo: string;
   filas: FilaPuesto[]; grupos: GrupoOpciones[]; maxNombre: number;
   /** persona → hora de otra misa del mismo día en la que ya está asignada. */
   enOtraMisa: Record<string, string>;
@@ -26,9 +28,9 @@ export function PuestosMisa({ filas, grupos, maxNombre, enOtraMisa }: {
         const estado = elegidos[i] === f.personaId && f.estado ? ESTADO[f.estado] : undefined;
         return (
           <div key={f.orden} className="fila puesto-renglon">
-            <input name={`nombre_${f.orden}`} defaultValue={f.nombre} maxLength={maxNombre}
+            <input name={`${prefijo}nombre_${f.orden}`} defaultValue={f.nombre} maxLength={maxNombre}
               aria-label={`Lectura ${f.orden}`} style={{ width: "12rem" }} />
-            <select name={`persona_${f.orden}`} value={elegidos[i]} aria-label={`Lector de la lectura ${f.orden}`}
+            <select name={`${prefijo}persona_${f.orden}`} value={elegidos[i]} aria-label={`Lector de la lectura ${f.orden}`}
               onChange={(e) => setElegidos((prev) => prev.map((v, j) => (j === i ? e.target.value : v)))}>
               <option value="">— Sin asignar —</option>
               {grupos.filter((g) => g.opciones.length > 0).map((g) => (
@@ -44,7 +46,7 @@ export function PuestosMisa({ filas, grupos, maxNombre, enOtraMisa }: {
             {elegidos[i] && enOtraMisa[elegidos[i]] && (
               <span className="aviso-mismo-dia">⚠ Ya está asignado a la misa de {enOtraMisa[elegidos[i]]} de este mismo día</span>
             )}
-            {estado && <span className={f.estado === "cancelada" ? "error-campo" : undefined}>{estado}</span>}
+            {estado && <span className={f.estado === "cancelada" ? "estado-no-podra" : undefined}>{estado}</span>}
           </div>
         );
       })}

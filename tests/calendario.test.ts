@@ -108,3 +108,28 @@ describe("nombreHorario", () => {
     expect(nombreHorario({ dia_semana: 3, hora: "19:30", lugar: "Capilla" })).toBe("Miércoles 7:30 p. m. · Capilla");
   });
 });
+
+import { celdasDelMes, faltanEnMisa, siguientePendiente } from "../src/lib/calendario";
+
+describe("vista por día", () => {
+  it("cuenta lo que falta; 'No podré' cuenta como faltante", () => {
+    expect(faltanEnMisa({ cancelada: false, lectores_requeridos: 3, puestos: [
+      { orden: 1, persona_id: "a", estado: "asignada" },
+      { orden: 2, persona_id: "b", estado: "cancelada" },
+    ] })).toBe(2);
+    expect(faltanEnMisa({ cancelada: true, lectores_requeridos: 3, puestos: [] })).toBe(0);
+  });
+  it("arma las semanas de domingo a sábado", () => {
+    const c = celdasDelMes(2027, 1); // 1 de enero de 2027 es viernes
+    expect(c.slice(0, 6)).toEqual([null, null, null, null, null, "2027-01-01"]);
+    expect(c.length % 7).toBe(0);
+    expect(c.filter(Boolean).length).toBe(31);
+  });
+  it("encuentra el siguiente día pendiente", () => {
+    const f = new Map([["2027-01-03", 0], ["2027-01-10", 2], ["2027-01-17", 1]]);
+    expect(siguientePendiente(f, null)).toBe("2027-01-10");
+    expect(siguientePendiente(f, "2027-01-10")).toBe("2027-01-17");
+    expect(siguientePendiente(f, "2027-01-17")).toBe("2027-01-10");
+    expect(siguientePendiente(new Map([["2027-01-03", 0]]), null)).toBeNull();
+  });
+});

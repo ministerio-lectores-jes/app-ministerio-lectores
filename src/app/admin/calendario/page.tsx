@@ -3,17 +3,18 @@ import {
   agruparPorDia, claveMes, horaMisa, leerMes, mesSiguiente, nombreDia, nombreMes, rangoDelMes,
 } from "@/lib/disponibilidad";
 import {
-  TIPOS_ASIGNABLES, esSuMisaFija, nombresPuesto, puedeOfrecerse, textoCalendario, MAX_NOMBRE_PUESTO,
+  TIPOS_ASIGNABLES, celdasDelMes, esSuMisaFija, faltanEnMisa, nombresPuesto, puedeOfrecerse, siguientePendiente,
+  textoCalendario, MAX_NOMBRE_PUESTO,
 } from "@/lib/calendario";
 import { unaAsignacion } from "@/lib/asignaciones-db";
 import { nombreParaSaludo } from "@/lib/integrantes";
 import { BotonCopiar } from "../disponibilidad/copiar";
-import { asignarMisasFijas, guardarAsignaciones } from "./acciones";
+import { asignarMisasFijas, guardarDia } from "./acciones";
 import { PuestosMisa } from "./puestos";
 
 export const dynamic = "force-dynamic";
 
-interface Params { mes?: string; guardada?: string; error?: string; fijas?: string }
+interface Params { mes?: string; dia?: string; guardado?: string; error?: string; fijas?: string }
 
 interface Persona {
   id: string; nombre: string; apodo: string; tipo: string;
@@ -88,6 +89,82 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
     };
   }));
 
+  // Lo que falta en cada día (para pintar el calendario).
+  const porDia = new Map(agruparPorDia(misas));
+  const faltanPorDia = new Map<string, number>();
+  for (const [fecha, delDia] of porDia) {
+    faltanPorDia.set(fecha, delDia.reduce((s, m) => s + faltanEnMisa({
+      ...m,
+      puestos: m.puesto.map((p) => {
+        const a = unaAsignacion(p.asignacion);
+        return { orden: p.orden, persona_id: a?.persona_id ?? null, estado: a?.estado ?? null };
+      }),
+    }), 0));
+  }
+  const diaPedido = params.dia && porDia.has(params.dia) ? params.dia : null;
+  const diaActual = diaPedido ?? siguientePendiente(faltanPorDia, null) ?? [...porDia.keys()][0] ?? null;
+  const despues = diaActual ? siguientePendiente(faltanPorDia, diaActual) : null;
+  const delDia = diaActual ? porDia.get(diaActual) ?? [] : [];
+  const hoyEspecial = diaActual ? delDia.map((m) => m.celebracion?.nombre).find((n) => n && n !== nombreDia(diaActual)) : null;
+
+  const tarjetaMisa = (m: Misa) => {
+    if (m.cancelada) {
+      return <p key={m.id} className="inactivo"><strong>{horaMisa(m.inicia_en)}</strong> · {m.lugar} · Cancelada</p>;
+    }
+          const pueden = disponibles.get(m.id) ?? new Set<string>();
+          // Lectores de misa fija cuya misa es otra de este mismo día: se pueden elegir, con aviso.
+          const fijosDeOtraMisa = personas.filter((p) => !puedeOfrecerse(p, m) &&
+            delDia.some((o) => o.id !== m.id && !o.cancelada && esSuMisaFija(p, o)));
+          const ofrecibles = [...personas.filter((p) => puedeOfrecerse(p, m)), ...fijosDeOtraMisa];
+          const fijos = ofrecibles.filter((p) => esSuMisaFija(p, m));
+          const marcaron = ofrecibles.filter((p) => !esSuMisaFija(p, m) && !fijosDeOtraMisa.includes(p) && pueden.has(p.id));
+          const otros = ofrecibles.filter((p) => !esSuMisaFija(p, m) && !fijosDeOtraMisa.includes(p) && !pueden.has(p.id));
+          // Quién ya está asignado en otra misa de este día, y a qué hora.
+          const enOtraMisa: Record<string, string> = {};
+          for (const o of delDia) {
+            if (o.id === m.id || o.cancelada) continue;
+            for (const pp of o.puesto) {
+              const a = unaAsignacion(pp.asignacion);
+              if (a && a.estado !== "cancelada") enOtraMisa[a.persona_id] = horaMisa(o.inicia_en);
+            }
+          }
+          const nombres = nombresPuesto(m.lectores_requeridos);
+          const opcion = (x: Persona) => ({
+            id: x.id, texto: enOtraMisa[x.id] ? `${etiqueta(x)} · lee a las ${enOtraMisa[x.id]}` : etiqueta(x),
+          });
+    return (
+      <div key={m.id} className="tarjeta-horario">
+        <div className="fila entre">
+          <strong>{horaMisa(m.inicia_en)} · {m.lugar}</strong>
+          <span>{pueden.size} {pueden.size === 1 ? "marcó" : "marcaron"} este día</span>
+        </div>
+        <input type="hidden" name="misa" value={m.id} />
+        <PuestosMisa
+          prefijo={`${m.id}:`}
+          maxNombre={MAX_NOMBRE_PUESTO}
+          enOtraMisa={enOtraMisa}
+          filas={nombres.map((propuesto, i) => {
+            const p = m.puesto.find((x) => x.orden === i + 1);
+            const a = p ? unaAsignacion(p.asignacion) : null;
+            return { orden: i + 1, nombre: p?.nombre ?? propuesto, personaId: a?.persona_id ?? "", estado: a?.estado ?? null };
+          })}
+          grupos={[
+            { etiqueta: "Lector de misa fija", opciones: fijos.map(opcion) },
+            { etiqueta: "Lector de misa fija de otra misa de hoy", opciones: fijosDeOtraMisa.map(opcion) },
+            { etiqueta: "Marcaron este día", opciones: marcaron.map(opcion) },
+            { etiqueta: "No marcaron este día", opciones: otros.map(opcion) },
+            { etiqueta: "Ya no disponibles", opciones: m.puesto
+              .map((x) => unaAsignacion(x.asignacion)?.persona_id)
+              .filter((id): id is string => !!id && !ofrecibles.some((o) => o.id === id))
+              .map((id) => ({ id, texto: apodo.get(id) ?? "Persona inactiva" })) },
+          ]}
+        />
+      </div>
+    );
+  };
+
+  const enlaceDia = (fecha: string) => `/admin/calendario?mes=${clave}&dia=${fecha}`;
+
   return (
     <section>
       <h1>Calendario y asignaciones</h1>
@@ -101,97 +178,69 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
       {params.error === "repetido" && <p role="alert" className="aviso-error">Una misma persona quedó dos veces en la misma misa. No se guardó.</p>}
       {params.fijas !== undefined && <p role="status" className="aviso-ok">Listo: {params.fijas} {params.fijas === "1" ? "asignación nueva" : "asignaciones nuevas"} de lectores de misa fija.</p>}
 
-      {misas.length === 0 ? (
+      {misas.length === 0 || !diaActual ? (
         <p>
           Todavía no hay misas en {titulo}. Prepáralo primero en{" "}
           <a href={`/admin/disponibilidad?mes=${clave}`}>Disponibilidad</a>.
         </p>
       ) : (
-        <>
-          <div className="tarjeta-horario">
-            <div className="fila entre">
-              <div><strong>{cubiertos} de {totalPuestos}</strong> lecturas asignadas</div>
-              <div className="fila">
-                <form action={asignarMisasFijas}>
-                  <input type="hidden" name="mes" value={clave} />
-                  <button type="submit" className="secundario">Asignar lectores de misa fija</button>
-                </form>
-                <BotonCopiar texto={texto} etiqueta="Copiar calendario para WhatsApp" />
-              </div>
+        <div className="calendario-layout">
+          <aside>
+            <div className="mini-calendario" role="grid" aria-label={`Días de ${titulo}`}>
+              {["D", "L", "M", "M", "J", "V", "S"].map((d, i) => <span key={i} className="mini-encabezado">{d}</span>)}
+              {celdasDelMes(anio, mes).map((fecha, i) => {
+                if (!fecha) return <span key={i} />;
+                const numero = Number(fecha.slice(8));
+                if (!porDia.has(fecha)) return <span key={fecha} className="mini-dia sin-misa" title="Sin misa">{numero}</span>;
+                const faltan = faltanPorDia.get(fecha) ?? 0;
+                return (
+                  <a key={fecha} href={enlaceDia(fecha)}
+                    className={`mini-dia ${faltan ? "pendiente" : "completo"}${fecha === diaActual ? " elegido" : ""}`}
+                    title={faltan ? `${nombreDia(fecha)}: faltan ${faltan}` : `${nombreDia(fecha)}: completo`}
+                    aria-current={fecha === diaActual ? "date" : undefined}>
+                    <span>{numero}</span>
+                    <small>{faltan ? `faltan ${faltan}` : "✓"}</small>
+                  </a>
+                );
+              })}
             </div>
-            <small>
-              En cada lista salen primero quienes marcaron ese día. El número entre paréntesis es cuántas veces lee en el mes.
-              Al guardar, la app programa sus recordatorios de 15 horas y 1 hora antes.
-            </small>
-          </div>
+            <ul className="mini-leyenda">
+              <li><span className="muestra completo">✓</span> Completo</li>
+              <li><span className="muestra pendiente">faltan</span> Le faltan lectores</li>
+              <li><span className="muestra sin-misa">8</span> Sin misa</li>
+            </ul>
+            <p><strong>{cubiertos} de {totalPuestos}</strong> lecturas asignadas en el mes</p>
+            <form action={asignarMisasFijas}>
+              <input type="hidden" name="mes" value={clave} />
+              <button type="submit" className="secundario ancho-completo">Asignar lectores de misa fija</button>
+            </form>
+            <div style={{ marginTop: ".5rem" }}>
+              <BotonCopiar texto={texto} etiqueta="Copiar calendario para WhatsApp" />
+            </div>
+          </aside>
 
-          {agruparPorDia(misas).map(([fecha, delDia]) => {
-            const dia = nombreDia(fecha);
-            const especial = delDia.map((m) => m.celebracion?.nombre).find((n) => n && n !== dia);
-            return (
-              <div key={fecha} className="dia-misas">
-                <h3>{especial ? `${dia} · ${especial}` : dia}</h3>
-                {delDia.map((m) => {
-                  if (m.cancelada) {
-                    return <p key={m.id} className="inactivo"><strong>{horaMisa(m.inicia_en)}</strong> · {m.lugar} · Cancelada</p>;
-                  }
-                  const pueden = disponibles.get(m.id) ?? new Set<string>();
-                  // Lectores de misa fija cuya misa es otra de este mismo día: se pueden elegir, con aviso.
-                  const fijosDeOtraMisa = personas.filter((p) => !puedeOfrecerse(p, m) &&
-                    delDia.some((o) => o.id !== m.id && !o.cancelada && esSuMisaFija(p, o)));
-                  const ofrecibles = [...personas.filter((p) => puedeOfrecerse(p, m)), ...fijosDeOtraMisa];
-                  const fijos = ofrecibles.filter((p) => esSuMisaFija(p, m));
-                  const marcaron = ofrecibles.filter((p) => !esSuMisaFija(p, m) && !fijosDeOtraMisa.includes(p) && pueden.has(p.id));
-                  const otros = ofrecibles.filter((p) => !esSuMisaFija(p, m) && !fijosDeOtraMisa.includes(p) && !pueden.has(p.id));
-                  // Quién ya está asignado en otra misa de este día, y a qué hora.
-                  const enOtraMisa: Record<string, string> = {};
-                  for (const o of delDia) {
-                    if (o.id === m.id || o.cancelada) continue;
-                    for (const pp of o.puesto) {
-                      const a = unaAsignacion(pp.asignacion);
-                      if (a && a.estado !== "cancelada") enOtraMisa[a.persona_id] = horaMisa(o.inicia_en);
-                    }
-                  }
-                  const nombres = nombresPuesto(m.lectores_requeridos);
-                  const opcion = (x: Persona) => ({
-                    id: x.id, texto: enOtraMisa[x.id] ? `${etiqueta(x)} · lee a las ${enOtraMisa[x.id]}` : etiqueta(x),
-                  });
-                  return (
-                    <form key={m.id} id={`misa-${m.id}`} action={guardarAsignaciones} className="tarjeta-horario">
-                      <input type="hidden" name="misa" value={m.id} />
-                      <input type="hidden" name="mes" value={clave} />
-                      <div className="fila entre">
-                        <strong>{horaMisa(m.inicia_en)} · {m.lugar}</strong>
-                        <span>{pueden.size} {pueden.size === 1 ? "marcó" : "marcaron"} este día</span>
-                      </div>
-                      {params.guardada === m.id && <p role="status" className="aviso-ok">Guardado.</p>}
-                      <PuestosMisa
-                        maxNombre={MAX_NOMBRE_PUESTO}
-                        enOtraMisa={enOtraMisa}
-                        filas={nombres.map((propuesto, i) => {
-                          const p = m.puesto.find((x) => x.orden === i + 1);
-                          const a = p ? unaAsignacion(p.asignacion) : null;
-                          return { orden: i + 1, nombre: p?.nombre ?? propuesto, personaId: a?.persona_id ?? "", estado: a?.estado ?? null };
-                        })}
-                        grupos={[
-                          { etiqueta: "Lector de misa fija", opciones: fijos.map(opcion) },
-                          { etiqueta: "Lector de misa fija de otra misa de hoy", opciones: fijosDeOtraMisa.map(opcion) },
-                          { etiqueta: "Marcaron este día", opciones: marcaron.map(opcion) },
-                          { etiqueta: "No marcaron este día", opciones: otros.map(opcion) },
-                          { etiqueta: "Ya no disponibles", opciones: m.puesto
-                            .map((x) => unaAsignacion(x.asignacion)?.persona_id)
-                            .filter((id): id is string => !!id && !ofrecibles.some((o) => o.id === id))
-                            .map((id) => ({ id, texto: apodo.get(id) ?? "Persona inactiva" })) },
-                        ]}
-                      />
-                      <div><button type="submit">Guardar</button></div>
-                    </form>
-                  );
-                })}
-              </div>
-            );
-          })}
-        </>
+          <form action={guardarDia} className="dia-elegido">
+            <input type="hidden" name="mes" value={clave} />
+            <input type="hidden" name="dia" value={diaActual} />
+            {despues && <input type="hidden" name="despues" value={despues} />}
+            <h2>{nombreDia(diaActual)}{hoyEspecial ? ` · ${hoyEspecial}` : ""}</h2>
+            {params.guardado && (
+              <p role="status" className="aviso-ok">
+                {params.guardado === diaActual ? "Guardado." : `Se guardó el ${nombreDia(params.guardado).toLowerCase()}. Sigue este día.`}
+              </p>
+            )}
+            {delDia.map(tarjetaMisa)}
+            <div className="fila botones-dia">
+              <button type="submit" name="ir" value="este" className="grande">Guardar este día</button>
+              {despues && (
+                <button type="submit" name="ir" value="siguiente" className="grande secundario">
+                  Guardar e ir al siguiente pendiente →
+                </button>
+              )}
+            </div>
+            <small>El número entre paréntesis es cuántas veces lee esa persona en el mes. Al guardar, la app programa sus recordatorios de 15 horas y 1 hora antes.</small>
+          </form>
+        </div>
       )}
     </section>
   );

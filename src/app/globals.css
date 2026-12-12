@@ -79,3 +79,28 @@ p.inactivo { opacity: .55; }
 .sin-borde { border: 0; padding: 0; margin: 0 0 1rem; }
 .opcion-ocupada { color: #999; }
 .aviso-mismo-dia { color: #8a5a00; background: #fff4d6; border-radius: 4px; padding: .1rem .4rem; font-size: .9rem; }
+
+/* Calendario: colores de estado elegidos para NO confundirse con los litúrgicos
+   (verde, morado, blanco, rojo, rosa): azul = completo, naranja = faltan, gris = sin misa. */
+main:has(.calendario-layout) { max-width: 1200px; }
+.calendario-layout { display: grid; grid-template-columns: 300px 1fr; gap: 1.5rem; align-items: start; }
+.calendario-layout aside { position: sticky; top: 1rem; }
+@media (max-width: 800px) { .calendario-layout { grid-template-columns: 1fr; } .calendario-layout aside { position: static; } }
+.mini-calendario { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.mini-encabezado { text-align: center; font-size: .8rem; font-weight: bold; opacity: .7; }
+.mini-dia { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 48px; border-radius: 6px;
+  text-decoration: none; font-size: 1rem; border: 2px solid transparent; color: inherit; }
+.mini-dia small { font-size: .6rem; line-height: 1; white-space: nowrap; font-weight: normal; }
+.mini-dia.sin-misa, .muestra.sin-misa { color: #9a9a9a; background: transparent; }
+.mini-dia.completo, .muestra.completo { background: #dbeafe; color: #1e3a8a; }
+.mini-dia.pendiente, .muestra.pendiente { background: #ffedd5; color: #9a3412; }
+.mini-dia.elegido { border-color: var(--texto); }
+.mini-dia.elegido > span { font-weight: bold; }
+.estado-no-podra { color: #9a3412; font-weight: bold; }
+.mini-leyenda { list-style: none; padding: 0; margin: .75rem 0; font-size: .85rem; display: grid; gap: .3rem; }
+.muestra { display: inline-block; min-width: 2.6rem; text-align: center; border-radius: 4px; padding: 0 .3rem; margin-right: .3rem; font-size: .75rem; }
+.dia-elegido { display: flex; flex-direction: column; gap: .75rem; }
+.dia-elegido h2 { margin: 0; }
+.botones-dia { gap: .75rem; flex-wrap: wrap; }
+button.grande { padding: .7rem 1.2rem; font-size: 1.05rem; }
+.ancho-completo { width: 100%; }

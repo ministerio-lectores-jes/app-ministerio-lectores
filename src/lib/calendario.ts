@@ -55,14 +55,14 @@ export type LecturaFormulario =
   | { ok: false; error: string };
 
 /** Lee los renglones (nombre_1, persona_1, …) del formulario de una misa. */
-export function leerAsignaciones(form: FormData, n: number): LecturaFormulario {
+export function leerAsignaciones(form: FormData, n: number, prefijo = ""): LecturaFormulario {
   const propuestos = nombresPuesto(n);
   const filas: FilaAsignacion[] = [];
   const vistos = new Set<string>();
   for (let orden = 1; orden <= n; orden++) {
-    const nombre = (form.get(`nombre_${orden}`)?.toString().trim().replace(/\s+/g, " ") || propuestos[orden - 1])
+    const nombre = (form.get(`${prefijo}nombre_${orden}`)?.toString().trim().replace(/\s+/g, " ") || propuestos[orden - 1])
       .slice(0, MAX_NOMBRE_PUESTO);
-    const persona = form.get(`persona_${orden}`)?.toString() ?? "";
+    const persona = form.get(`${prefijo}persona_${orden}`)?.toString() ?? "";
     const persona_id = /^[0-9a-f-]{36}$/i.test(persona) ? persona : null;
     if (persona_id) {
       if (vistos.has(persona_id)) return { ok: false, error: "Una misma persona quedó dos veces en la misa." };
@@ -132,4 +132,32 @@ export function textoCalendario(titulo: string, misas: MisaParaTexto[], zona: st
     }
   }
   return lineas.join("\n");
+}
+
+/** Cuántos lectores le faltan a una misa (quien dijo "No podré" cuenta como faltante). */
+export function faltanEnMisa(m: {
+  cancelada: boolean; lectores_requeridos: number; puestos: { orden: number; persona_id: string | null; estado?: string | null }[];
+}): number {
+  if (m.cancelada) return 0;
+  const cubiertos = m.puestos.filter((p) => p.orden <= m.lectores_requeridos && p.persona_id && p.estado !== "cancelada").length;
+  return Math.max(m.lectores_requeridos - cubiertos, 0);
+}
+
+/**
+ * Celdas del calendario del mes, semanas de domingo a sábado.
+ * null = hueco antes del día 1 o después del último día.
+ */
+export function celdasDelMes(anio: number, mes: number): (string | null)[] {
+  const dias = new Date(Date.UTC(anio, mes, 0)).getUTCDate();
+  const inicio = new Date(Date.UTC(anio, mes - 1, 1)).getUTCDay();
+  const celdas: (string | null)[] = Array(inicio).fill(null);
+  for (let d = 1; d <= dias; d++) celdas.push(`${anio}-${String(mes).padStart(2, "0")}-${String(d).padStart(2, "0")}`);
+  while (celdas.length % 7) celdas.push(null);
+  return celdas;
+}
+
+/** El siguiente día (después de `actual`) al que le faltan lectores; si no hay, el primero pendiente del mes. */
+export function siguientePendiente(faltanPorDia: Map<string, number>, actual: string | null): string | null {
+  const pendientes = [...faltanPorDia.entries()].filter(([, f]) => f > 0).map(([d]) => d).sort();
+  return pendientes.find((d) => actual === null || d > actual) ?? pendientes.find((d) => d !== actual) ?? null;
 }
