@@ -1,0 +1,42 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { supabaseServidor } from "@/lib/supabase";
+import { misasDeDiasMarcados, periodoAbierto, rangoDelMes, type Periodo } from "@/lib/disponibilidad";
+
+/** Guarda lo que marcó el lector. Solo con su enlace personal y con el mes abierto. */
+export async function guardarDisponibilidad(form: FormData) {
+  const token = form.get("token")?.toString() ?? "";
+  const periodoId = form.get("periodo")?.toString() ?? "";
+  if (!/^[0-9a-f-]{36}$/i.test(token) || !/^[0-9a-f-]{36}$/i.test(periodoId)) redirect("/");
+
+  const db = supabaseServidor();
+  const { data: persona } = await db.from("persona").select("id").eq("token_acceso", token).eq("activo", true).maybeSingle();
+  const { data: periodo } = await db.from("periodo_disponibilidad").select("*").eq("id", periodoId).maybeSingle<Periodo>();
+  if (!persona || !periodo) redirect("/");
+  if (!periodoAbierto(periodo)) redirect(`/disponibilidad/${token}?cerrado=1`);
+
+  const [anio, mes] = periodo.mes.split("-").map(Number);
+  const { desde, hasta } = rangoDelMes(anio, mes);
+  const { data: misas } = await db.from("misa").select("id, inicia_en")
+    .gte("inicia_en", desde.toISOString()).lt("inicia_en", hasta.toISOString()).eq("cancelada", false);
+  const ids = (misas ?? []).map((m) => m.id);
+  const marcados = misasDeDiasMarcados(form, misas ?? []);
+  const diasMarcados = new Set(form.getAll("dia").map(String)).size;
+  const ahora = new Date().toISOString();
+
+  if (ids.length) {
+    const { error } = await db.from("disponibilidad").upsert(
+      ids.map((misa_id) => ({ persona_id: persona.id, misa_id, puede: marcados.has(misa_id), respondido_en: ahora })),
+      { onConflict: "persona_id,misa_id" },
+    );
+    if (error) throw new Error(error.message);
+  }
+  const comentario = form.get("comentario")?.toString().trim().slice(0, 300) || null;
+  await db.from("respuesta_disponibilidad").upsert(
+    { periodo_id: periodo.id, persona_id: persona.id, comentario, respondido_en: ahora },
+    { onConflict: "periodo_id,persona_id" },
+  );
+
+  redirect(`/disponibilidad/${token}?guardado=${diasMarcados}`);
+}

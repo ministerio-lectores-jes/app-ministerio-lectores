@@ -17,6 +17,7 @@ export interface MisaGenerada {
   fecha: string; // YYYY-MM-DD
   inicia_en: Date;
   lugar: string;
+  lectores_requeridos: number;
 }
 
 const fechaIso = (anio: number, mes: number, dia: number) =>
@@ -51,6 +52,7 @@ export function generarMisasDelMes(
         fecha,
         inicia_en: localAUtc({ anio, mes, dia, hora: hh, minuto: mm }, zona),
         lugar: h.lugar,
+        lectores_requeridos: h.lectores_requeridos,
       });
     }
   }

@@ -9,7 +9,7 @@ const LIMITE_POR_PASADA = 40;
 /**
  * Envía los avisos cuya hora ya llegó. Fuera del horario de silencio:
  * 1. Crea un renglón en aviso_envio por cada destinatario (activos que aceptan mensajes).
- * 2. Envía los pendientes con la plantilla aviso_ministerio.
+ * 2. Envía los pendientes con la plantilla aviso_lectores.
  * 3. Marca el aviso como enviado cuando ya no le quedan pendientes.
  */
 export async function procesarAvisos(db: SupabaseClient, ahora: Date) {

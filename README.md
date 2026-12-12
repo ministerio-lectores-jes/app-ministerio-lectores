@@ -46,6 +46,18 @@ día (`misa.inicia_en`), sin tocar el horario base.
 - En Supabase > Authentication > URL Configuration, agregar `https://<dominio>/auth/confirmar`
   (y `http://localhost:3000/auth/confirmar` para desarrollo) en *Redirect URLs*.
 
+## Disponibilidad mensual
+
+`/admin/disponibilidad` muestra un mes (por defecto el siguiente). **Preparar el mes** crea las misas
+desde los horarios (cada misa copia los lectores del horario; 24 y 25 de diciembre piden al menos 4)
+y abre la disponibilidad con una fecha límite. Ahí mismo se cambia cuántos lectores necesita cada
+misa, se cancela una misa, se agregan misas especiales (Nochebuena, Vigilia Pascual) y se ve quién
+respondió y cuántos pueden en cada misa.
+
+Cada lector integrante o de apoyo tiene un enlace personal `/disponibilidad/<token>` donde marca las
+días en los que sí puede (no los horarios: esos los asigna la coordinación), con un comentario opcional. Mientras WhatsApp no esté conectado, el botón
+**Enviar por WhatsApp** abre `wa.me` con el mensaje y el enlace ya escritos para mandarlo a mano.
+
 ## Tablero de avisos
 
 `/admin/avisos` lista los avisos; `/admin/avisos/nuevo` los crea. Cada aviso tiene título (60 letras),
@@ -54,7 +66,7 @@ guarde o en un día y hora de Juárez). Se puede editar o cancelar mientras no h
 
 El cron de cada 5 minutos (`/api/cron/recordatorios`) también envía los avisos cuya hora ya llegó:
 crea un renglón en `aviso_envio` por cada integrante activo que acepta mensajes y lo manda por
-WhatsApp individual con la plantilla `aviso_ministerio`. No envía en el horario de silencio
+WhatsApp individual con la plantilla `aviso_lectores`. No envía en el horario de silencio
 (10 p. m. a 7 a. m.) ni mientras WhatsApp no esté configurado; esos avisos esperan.
 
 ## Color según el tiempo litúrgico
@@ -88,8 +100,8 @@ npm run dev
 
 ## Plantillas de WhatsApp que hay que aprobar en Meta
 
-- `recordatorio_lectura` (Utilidad): «Hola {{1}}, te toca **{{2}}** el {{3}} a las {{4}} en {{5}}. ¿Confirmas?» con botones *Confirmo* / *No podré*.
-- `aviso_ministerio` (Utilidad): «Hola {{1}}, aviso del Ministerio de Lectores:\n\n*{{2}}*\n{{3}}\n\nDios te bendiga.» ({{3}} llega sin saltos de línea; los renglones se unen con « · »).
+- `recordatorio_lectura` (Utilidad): «Hola {{1}}, te escribimos del Ministerio de Lectores para recordarte que te toca proclamar la *{{2}}* el {{3}} a las {{4}} en {{5}}. Por favor confirma tu asistencia con uno de los botones de abajo. ¡Gracias por tu servicio!» con botones *Confirmo* / *No podré*.
+- `aviso_lectores` (Utilidad): «Hola {{1}}, te compartimos un aviso del Ministerio de Lectores de la parroquia:\n\n*{{2}}*\n{{3}}\n\nSi tienes dudas, comunícate con la coordinación. Dios te bendiga.» ({{3}} llega sin saltos de línea; los renglones se unen con « · »).
 
 ## Fases
 

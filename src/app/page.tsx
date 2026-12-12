@@ -7,6 +7,7 @@ export default function Inicio() {
       <ul>
         <li><a href="/admin/misas">Horarios de misa (tabla editable)</a></li>
         <li><a href="/admin/personas">Integrantes y roles</a></li>
+        <li><a href="/admin/disponibilidad">Disponibilidad mensual</a></li>
         <li><a href="/admin/calendario">Calendario y asignaciones</a></li>
         <li><a href="/admin/avisos">Tablero de avisos</a></li>
       </ul>
