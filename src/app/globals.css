@@ -154,3 +154,7 @@ body { background-image: url("/fondo-catolico.svg"); background-attachment: fixe
 .botones-inicio { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
 /* Tarjetas y tablas con fondo liso para que el tapiz no estorbe al leer */
 .tarjeta-horario, .dia-semana.sin-misas, .opcion-misa, .tabla-scroll, table, .dia-elegido, .formulario, .tabla-tarjetas tr { background-color: var(--fondo); }
+
+.parroquia { margin: 0; font-size: 1.15rem; font-weight: 600; color: var(--morado); letter-spacing: .02em; }
+.parroquia + h1 { margin-top: .2rem; }
+.creditos { text-align: center; font-size: .85rem; opacity: .75; padding: 1.5rem 1rem 2rem; }

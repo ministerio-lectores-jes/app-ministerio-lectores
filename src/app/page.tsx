@@ -9,6 +9,7 @@ const SECCIONES = [
 export default function Inicio() {
   return (
     <section>
+      <p className="parroquia">Parroquia: Jesús El Salvador</p>
       <h1>Ministerio de Lectores</h1>
       <p>¿Qué quieres hacer hoy? Toca un botón.</p>
       <div className="botones-inicio">
