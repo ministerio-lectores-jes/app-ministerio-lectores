@@ -1,3 +1,8 @@
+import { administradorActual } from "@/lib/sesion";
+import { BarraSesion } from "./barra-sesion";
+
+export const dynamic = "force-dynamic";
+
 const SECCIONES = [
   { href: "/admin/misas", icono: "⛪", titulo: "Horarios de misa", texto: "Las misas de cada semana y cuántos lectores necesita cada una." },
   { href: "/admin/personas", icono: "👥", titulo: "Integrantes", texto: "Alta y datos de lectores, clero y colaboradores." },
@@ -6,9 +11,15 @@ const SECCIONES = [
   { href: "/admin/avisos", icono: "📢", titulo: "Avisos", texto: "Mensajes para todo el ministerio por WhatsApp." },
 ];
 
-export default function Inicio() {
+export default async function Inicio() {
+  const admin = await administradorActual();
   return (
     <section>
+      {admin ? (
+        <BarraSesion admin={admin} />
+      ) : (
+        <div className="sesion"><a className="boton" href="/entrar">Entrar</a></div>
+      )}
       <p className="parroquia">Parroquia: Jesús El Salvador</p>
       <h1>Ministerio de Lectores</h1>
       <p>¿Qué quieres hacer hoy? Toca un botón.</p>
