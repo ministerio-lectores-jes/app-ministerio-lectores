@@ -1,4 +1,5 @@
 import { exigirAdministrador } from "@/lib/sesion";
+import { AvisoCambioHorario } from "./cambio-horario/aviso";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,7 @@ export default async function LayoutAdmin({ children }: { children: React.ReactN
           <button type="submit" className="secundario">Salir</button>
         </form>
       </div>
+      <AvisoCambioHorario />
       {children}
     </>
   );

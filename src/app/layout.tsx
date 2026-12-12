@@ -35,6 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Menu />
         </header>
         <main>{children}</main>
+        <footer className="creditos">Aplicación creada por José Víctor Rodríguez Ordaz · Ministerio de Lectores, Parroquia Jesús El Salvador</footer>
       </body>
     </html>
   );

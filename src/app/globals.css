@@ -125,3 +125,43 @@ main:has(.horarios-layout) { max-width: 1200px; }
 .agregar-misa { margin-top: .5rem; text-align: center; padding: .7rem .8rem; }
 .nota-especial { font-size: .85rem; opacity: .8; margin: .5rem 0 0; }
 @media (max-width: 800px) { .agregar-misa, .nota-especial { width: 100%; } }
+
+/* Aviso de cambio de horario de verano/invierno */
+.aviso-cambio-horario { max-width: 960px; margin: 0 auto 1rem; border: 2px solid #1e3a8a; background: #dbeafe; color: #1e3a8a; border-radius: 8px; padding: .75rem 1rem; }
+.aviso-cambio-horario p { margin: 0 0 .4rem; }
+.aviso-cambio-horario ol { margin: 0; padding-left: 1.2rem; display: grid; gap: .4rem; }
+.aviso-cambio-horario a { color: inherit; font-weight: bold; }
+
+/* Tapiz de fondo suave con símbolos católicos (cruz, cáliz, Biblia, vela, paloma, pez). */
+body { background-image: url("/fondo-catolico.svg"); background-attachment: fixed; }
+@media (prefers-color-scheme: dark) { body { background-image: url("/fondo-catolico-oscuro.svg"); } }
+
+/* Página de inicio: botones grandes */
+.botones-inicio { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; margin-top: 1rem; }
+.boton-inicio { display: flex; flex-direction: column; gap: .35rem; padding: 1.2rem; border-radius: 12px; text-decoration: none; color: var(--texto);
+  background: var(--fondo); border: 2px solid var(--morado); box-shadow: 0 2px 6px rgb(0 0 0 / .08); transition: transform .1s, box-shadow .1s; }
+.boton-inicio:hover, .boton-inicio:focus-visible { transform: translateY(-2px); box-shadow: 0 6px 14px rgb(0 0 0 / .14); }
+.boton-inicio .icono { font-size: 2.2rem; line-height: 1; }
+.boton-inicio strong { font-size: 1.3rem; color: var(--morado); }
+.boton-inicio small { font-size: .95rem; opacity: .8; }
+
+/* Menú superior como botones */
+.barra nav { display: flex; flex-wrap: wrap; gap: .4rem; }
+.barra nav a { margin: 0; white-space: nowrap; padding: .4rem .8rem; border-radius: 999px; background: rgb(255 255 255 / .14);
+  border: 1px solid rgb(255 255 255 / .35); }
+.barra nav a:hover, .barra nav a:focus-visible { background: rgb(255 255 255 / .28); }
+.barra nav a[aria-current="page"] { background: #fff; color: var(--morado); font-weight: bold; }
+.botones-inicio { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
+/* Tarjetas y tablas con fondo liso para que el tapiz no estorbe al leer */
+.tarjeta-horario, .dia-semana.sin-misas, .opcion-misa, .tabla-scroll, table, .dia-elegido, .formulario, .tabla-tarjetas tr { background-color: var(--fondo); }
+
+.parroquia { margin: 0; font-size: 1.15rem; font-weight: 600; color: var(--morado); letter-spacing: .02em; }
+.parroquia + h1 { margin-top: .2rem; }
+.creditos { text-align: center; font-size: .85rem; opacity: .75; padding: 1.5rem 1rem 2rem; }
+
+/* Borrar misa: paso de confirmación */
+.enlace-borrar { margin-left: auto; color: #b42318; font-size: .9rem; }
+.confirmar-borrar { border: 2px solid #b42318; background: #fef3f2; color: #4a1410; border-radius: 8px; padding: 1rem; }
+.confirmar-borrar p { margin: 0 0 .6rem; }
+button.peligro { background: #b42318; }
+.dato-fijo { padding: .35rem .5rem; border: 1px dashed var(--borde); border-radius: 4px; background: color-mix(in srgb, var(--texto) 5%, transparent); }

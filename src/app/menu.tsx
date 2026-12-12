@@ -2,17 +2,23 @@
 
 import { usePathname } from "next/navigation";
 
+const ENLACES = [
+  ["/admin/misas", "Horarios de misa"],
+  ["/admin/personas", "Integrantes"],
+  ["/admin/disponibilidad", "Disponibilidad"],
+  ["/admin/calendario", "Calendario"],
+  ["/admin/avisos", "Avisos"],
+];
+
 /** Menú de administración. No se muestra en las páginas de los lectores. */
 export function Menu() {
   const ruta = usePathname();
   if (ruta.startsWith("/disponibilidad")) return null;
   return (
     <nav>
-      <a href="/admin/misas">Horarios de misa</a>
-      <a href="/admin/personas">Integrantes</a>
-      <a href="/admin/disponibilidad">Disponibilidad</a>
-      <a href="/admin/calendario">Calendario</a>
-      <a href="/admin/avisos">Avisos</a>
+      {ENLACES.map(([href, texto]) => (
+        <a key={href} href={href} aria-current={ruta.startsWith(href) ? "page" : undefined}>{texto}</a>
+      ))}
     </nav>
   );
 }

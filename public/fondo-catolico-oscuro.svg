@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="260" viewBox="0 0 260 260">
+<g fill="none" stroke="#ffffff" stroke-opacity="0.07" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- cruz -->
+  <g transform="translate(30 25)"><path d="M14 0v44M2 12h24"/></g>
+  <!-- cáliz con hostia -->
+  <g transform="translate(150 20)"><circle cx="16" cy="6" r="6"/><path d="M2 16h28c0 10-6 16-14 16S2 26 2 16zM16 32v10M8 44h16"/></g>
+  <!-- Biblia abierta -->
+  <g transform="translate(85 105)"><path d="M0 4c8-4 16-4 20 2v28c-4-6-12-6-20-2zM40 4c-8-4-16-4-20 2v28c4-6 12-6 20-2z"/><path d="M28 12v10M24 16h8"/></g>
+  <!-- vela -->
+  <g transform="translate(205 110)"><path d="M8 0c-4 5-4 9 0 11c4-2 4-6 0-11zM2 14h12v30H2z"/></g>
+  <!-- paloma -->
+  <g transform="translate(20 175)"><path d="M0 16c10-2 16 2 22 8c4-8 10-14 20-14c-6 2-8 6-8 10c6 0 10 2 12 6c-10 2-18 6-26 4c-6-2-14-8-20-14z"/></g>
+  <!-- pez (ichthys) -->
+  <g transform="translate(150 190)"><path d="M0 0c14 16 34 16 44 0M0 16c14-16 34-16 44 0"/></g>
+  <!-- cruz pequeña -->
+  <g transform="translate(110 30)"><path d="M6 0v18M0 5h12"/></g>
+  <!-- Sagrado Corazón -->
+  <g transform="translate(95 200)"><path d="M12 10v-8M8 6h8"/><path d="M12 34C2 26 0 20 0 16c0-4 3-6 6-6c3 0 5 2 6 4c1-2 3-4 6-4c3 0 6 2 6 6c0 4-2 10-12 18z"/></g>
+</g></svg>
