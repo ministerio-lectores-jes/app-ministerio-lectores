@@ -91,7 +91,7 @@ export default async function Lecturas({ searchParams }: { searchParams: Promise
           {dia ? (
             <>
               <p>
-                <strong>{dia.nombre}</strong> · Color: <i className={`punto-liturgico color-${dia.color}`} /> {NOMBRE_COLOR[dia.color]}
+                <strong>{dia.nombre}</strong> · Color litúrgico: <i className={`punto-liturgico color-${dia.color}`} /> {NOMBRE_COLOR[dia.color]}
               </p>
               <div className="santoral">
                 <p>
