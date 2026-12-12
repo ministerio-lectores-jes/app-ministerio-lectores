@@ -1,3 +1,4 @@
+import { Cruz } from "../../cruz";
 import { supabaseServidor } from "@/lib/supabase";
 import { aFechaLocal } from "@/lib/avisos";
 import {
@@ -94,7 +95,7 @@ export default async function Lecturas({ searchParams }: { searchParams: Promise
               </p>
               <div className="santoral">
                 <p>
-                  <span aria-hidden="true">🕊️</span> <strong>Santoral:</strong> {dia.santoral || <em>sin dato</em>}
+                  <Cruz className="icono-linea chico" /> <strong>Santoral:</strong> {dia.santoral || <em>sin dato</em>}
                   {params.guardado === "santoral" && <span className="aviso-ok"> Guardado ✓</span>}
                 </p>
                 <details>
