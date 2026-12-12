@@ -30,7 +30,7 @@ export function FormularioIntegrante({ integrante, horarios }: { integrante?: In
       <label>
         ¿Cómo le dicen? *
         <input name="apodo" defaultValue={i?.apodo ?? ""} placeholder="Por ejemplo: Mary" maxLength={40} required autoComplete="off" />
-        <small>Así lo saludaremos en los mensajes de WhatsApp.</small>
+        <small>Así lo saludaremos en WhatsApp y así aparece en el calendario. No se puede repetir.</small>
         <ErrorCampo texto={e.apodo} />
       </label>
 

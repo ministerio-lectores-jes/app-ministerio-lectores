@@ -9,6 +9,7 @@ import { unaAsignacion } from "@/lib/asignaciones-db";
 import { nombreParaSaludo } from "@/lib/integrantes";
 import { BotonCopiar } from "../disponibilidad/copiar";
 import { asignarMisasFijas, guardarAsignaciones } from "./acciones";
+import { PuestosMisa } from "./puestos";
 
 export const dynamic = "force-dynamic";
 
@@ -29,8 +30,6 @@ interface Misa {
   celebracion: { fecha: string; nombre: string; tipo: string } | null;
   puesto: Puesto[];
 }
-
-const ESTADO: Record<string, string> = { asignada: "", confirmada: "✓ Confirmó", cancelada: "✗ No podrá" };
 
 export default async function Calendario({ searchParams }: { searchParams: Promise<Params> }) {
   const params = await searchParams;
@@ -142,6 +141,11 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
                   const marcaron = ofrecibles.filter((p) => !esSuMisaFija(p, m) && pueden.has(p.id));
                   const otros = ofrecibles.filter((p) => !esSuMisaFija(p, m) && !pueden.has(p.id));
                   const nombres = nombresPuesto(m.lectores_requeridos);
+                  const opcion = (x: Persona) => {
+                    const otra = delDia.find((o) => o.id !== m.id && !o.cancelada &&
+                      o.puesto.some((pp) => unaAsignacion(pp.asignacion)?.persona_id === x.id));
+                    return { id: x.id, texto: otra ? `${etiqueta(x)} · lee a las ${horaMisa(otra.inicia_en)}` : etiqueta(x) };
+                  };
                   return (
                     <form key={m.id} id={`misa-${m.id}`} action={guardarAsignaciones} className="tarjeta-horario">
                       <input type="hidden" name="misa" value={m.id} />
@@ -151,41 +155,23 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
                         <span>{pueden.size} {pueden.size === 1 ? "marcó" : "marcaron"} este día</span>
                       </div>
                       {params.guardada === m.id && <p role="status" className="aviso-ok">Guardado.</p>}
-                      {nombres.map((propuesto, i) => {
-                        const orden = i + 1;
-                        const p = m.puesto.find((x) => x.orden === orden);
-                        const a = p ? unaAsignacion(p.asignacion) : null;
-                        return (
-                          <div key={orden} className="fila puesto-renglon">
-                            <input name={`nombre_${orden}`} defaultValue={p?.nombre ?? propuesto} maxLength={MAX_NOMBRE_PUESTO}
-                              aria-label={`Lectura ${orden}`} style={{ width: "12rem" }} />
-                            <select name={`persona_${orden}`} defaultValue={a?.persona_id ?? ""} aria-label={`Lector de la lectura ${orden}`}>
-                              <option value="">— Sin asignar —</option>
-                              {fijos.length > 0 && (
-                                <optgroup label="Lector de misa fija">
-                                  {fijos.map((x) => <option key={x.id} value={x.id}>{etiqueta(x)}</option>)}
-                                </optgroup>
-                              )}
-                              {marcaron.length > 0 && (
-                                <optgroup label="Marcaron este día">
-                                  {marcaron.map((x) => <option key={x.id} value={x.id}>{etiqueta(x)}</option>)}
-                                </optgroup>
-                              )}
-                              {otros.length > 0 && (
-                                <optgroup label="No marcaron este día">
-                                  {otros.map((x) => <option key={x.id} value={x.id}>{etiqueta(x)}</option>)}
-                                </optgroup>
-                              )}
-                              {a && !ofrecibles.some((x) => x.id === a.persona_id) && (
-                                <option value={a.persona_id}>{apodo.get(a.persona_id) ?? "Persona inactiva"}</option>
-                              )}
-                            </select>
-                            {a && ESTADO[a.estado] && (
-                              <span className={a.estado === "cancelada" ? "error-campo" : undefined}>{ESTADO[a.estado]}</span>
-                            )}
-                          </div>
-                        );
-                      })}
+                      <PuestosMisa
+                        maxNombre={MAX_NOMBRE_PUESTO}
+                        filas={nombres.map((propuesto, i) => {
+                          const p = m.puesto.find((x) => x.orden === i + 1);
+                          const a = p ? unaAsignacion(p.asignacion) : null;
+                          return { orden: i + 1, nombre: p?.nombre ?? propuesto, personaId: a?.persona_id ?? "", estado: a?.estado ?? null };
+                        })}
+                        grupos={[
+                          { etiqueta: "Lector de misa fija", opciones: fijos.map(opcion) },
+                          { etiqueta: "Marcaron este día", opciones: marcaron.map(opcion) },
+                          { etiqueta: "No marcaron este día", opciones: otros.map(opcion) },
+                          { etiqueta: "Ya no disponibles", opciones: m.puesto
+                            .map((x) => unaAsignacion(x.asignacion)?.persona_id)
+                            .filter((id): id is string => !!id && !ofrecibles.some((o) => o.id === id))
+                            .map((id) => ({ id, texto: apodo.get(id) ?? "Persona inactiva" })) },
+                        ]}
+                      />
                       <div><button type="submit">Guardar</button></div>
                     </form>
                   );

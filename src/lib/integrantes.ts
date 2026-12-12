@@ -75,6 +75,12 @@ function diasDelMes(mes: number, anio: number | null): number {
   return [4, 6, 9, 11].includes(mes) ? 30 : 31;
 }
 
+/** Compara apodos sin importar mayúsculas, acentos ni espacios: "Mary" = "mary " = "Marý". */
+export function mismoApodo(a: string, b: string): boolean {
+  const limpio = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+  return limpio(a) === limpio(b);
+}
+
 /** Cómo saludar a la persona: su apodo si lo tiene, si no su primer nombre. */
 export function nombreParaSaludo(p: { nombre: string; apodo?: string | null }): string {
   return p.apodo?.trim() || p.nombre.trim().split(" ")[0];
