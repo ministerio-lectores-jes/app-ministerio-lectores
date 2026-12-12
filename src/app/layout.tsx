@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export async function generateViewport(): Promise<Viewport> {
-  return { themeColor: (await hoyLiturgico()).tono };
+  return { themeColor: (await hoyLiturgico()).tonoNavegador };
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -21,7 +21,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const tiempo = hoy.tiempo;
   return (
     <html lang="es-MX">
-      <body style={{ "--morado": hoy.tono } as React.CSSProperties}>
+      <body className={hoy.color === "blanco" ? "dia-blanco" : undefined} style={{ "--morado": hoy.tono } as React.CSSProperties}>
         <header className="barra">
           <div>
             <a href="/">Ministerio de Lectores</a>

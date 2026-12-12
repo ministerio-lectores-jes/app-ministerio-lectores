@@ -13,13 +13,14 @@ export interface TiempoLiturgico {
 }
 
 /**
- * Tono para la barra y los botones. El blanco litúrgico se muestra dorado para
- * que el texto blanco se lea bien encima. Todos tienen contraste ≥ 4.5:1 con blanco.
+ * Tono para la barra y los botones. En días blancos la barra se pinta blanca (ver
+ * clase .dia-blanco) y este tono queda como gris oscuro para letras, iconos y botones.
+ * Todos tienen contraste ≥ 4.5:1 con blanco.
  */
 export const TONOS: Record<ColorLiturgico, string> = {
   morado: "#5b2a86",
   rosa: "#a8326e",
-  blanco: "#8a6d1a",
+  blanco: "#3f3f46", // en días blancos la barra es blanca; este gris es para letras, iconos y botones
   verde: "#2e6b34",
   rojo: "#a61b1b",
 };
