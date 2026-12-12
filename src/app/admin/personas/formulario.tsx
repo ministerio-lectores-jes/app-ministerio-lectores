@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { MESES, TIPOS_INTEGRANTE, mostrarCelular, type Integrante } from "@/lib/integrantes";
 import { guardarIntegrante, type EstadoFormulario } from "./acciones";
 
@@ -8,10 +8,14 @@ function ErrorCampo({ texto }: { texto?: string }) {
   return texto ? <span className="error-campo">{texto}</span> : null;
 }
 
-export function FormularioIntegrante({ integrante }: { integrante?: Integrante }) {
+export interface OpcionHorario { id: string; nombre: string }
+
+export function FormularioIntegrante({ integrante, horarios }: { integrante?: Integrante; horarios: OpcionHorario[] }) {
   const [estado, accion, guardando] = useActionState<EstadoFormulario, FormData>(guardarIntegrante, {});
   const e = estado.errores ?? {};
   const i = integrante;
+  const [tipo, setTipo] = useState<string>(i?.tipo ?? "");
+  const misaFija = tipo === "lector_misa_fija";
 
   return (
     <form action={accion} className="formulario">
@@ -40,7 +44,7 @@ export function FormularioIntegrante({ integrante }: { integrante?: Integrante }
 
       <label>
         Tipo *
-        <select name="tipo" defaultValue={i?.tipo ?? ""} required>
+        <select name="tipo" value={tipo} onChange={(ev) => setTipo(ev.target.value)} required>
           <option value="" disabled>Elige una opción</option>
           {TIPOS_INTEGRANTE.map((t) => (
             <option key={t.valor} value={t.valor}>{t.nombre}{t.opcional ? " (si lo hay)" : ""}</option>
@@ -48,6 +52,26 @@ export function FormularioIntegrante({ integrante }: { integrante?: Integrante }
         </select>
         <ErrorCampo texto={e.tipo} />
       </label>
+
+      {misaFija && (
+        <fieldset>
+          <legend>Misa fija *</legend>
+          <label>
+            Siempre lee en
+            <select name="misa_fija_horario_id" defaultValue={i?.misa_fija_horario_id ?? ""} required>
+              <option value="" disabled>Elige la misa</option>
+              {horarios.map((h) => <option key={h.id} value={h.id}>{h.nombre}</option>)}
+            </select>
+            <small>La app lo asigna solo a esa misa cada semana, también en celebraciones especiales. No aparece para otras misas.</small>
+            <ErrorCampo texto={e.misa_fija_horario_id} />
+          </label>
+          {horarios.length === 0 && <p className="aviso-error">Primero agrega el horario en Horarios de misa.</p>}
+          <label className="casilla">
+            <input type="checkbox" name="lee_entre_semana" defaultChecked={i?.lee_entre_semana ?? false} />
+            También lee entre semana (se le pedirá disponibilidad solo de los días entre semana)
+          </label>
+        </fieldset>
+      )}
 
       <fieldset>
         <legend>Cumpleaños *</legend>
@@ -79,6 +103,12 @@ export function FormularioIntegrante({ integrante }: { integrante?: Integrante }
       <label className="casilla">
         <input type="checkbox" name="acepta_mensajes" defaultChecked={i?.acepta_mensajes ?? false} />
         Acepta recibir mensajes por WhatsApp (Meta exige su permiso)
+      </label>
+
+      <label className="casilla">
+        <input type="checkbox" name="recibe_avisos" key={misaFija ? "fija" : "otro"}
+          defaultChecked={i ? i.recibe_avisos : !misaFija} />
+        Recibe los avisos generales del ministerio (sus recordatorios le llegan de todos modos)
       </label>
 
       {estado.error && <p role="alert" className="aviso-error">{estado.error}</p>}

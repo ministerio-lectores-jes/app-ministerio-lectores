@@ -67,7 +67,9 @@ export default async function DisponibilidadAdmin({ searchParams }: { searchPara
       .gte("inicia_en", desde.toISOString()).lt("inicia_en", hasta.toISOString()).order("inicia_en"),
     db.from("persona")
       .select("id, nombre, apodo, celular, tipo, token_acceso, acepta_mensajes")
-      .eq("activo", true).in("tipo", [...TIPOS_LECTOR]).order("nombre"),
+      .eq("activo", true)
+      .or(`tipo.in.(${TIPOS_LECTOR.join(",")}),and(tipo.eq.lector_misa_fija,lee_entre_semana.eq.true)`)
+      .order("nombre"),
     db.from("respuesta_disponibilidad").select("persona_id, respondido_en, comentario").eq("periodo_id", periodo.id),
   ]);
   const misas = (misasData ?? []) as unknown as MisaDelMes[];

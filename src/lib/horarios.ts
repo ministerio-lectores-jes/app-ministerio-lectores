@@ -59,3 +59,13 @@ export function generarMisasDelMes(
 
   return resultado.sort((a, b) => a.inicia_en.getTime() - b.inicia_en.getTime());
 }
+
+const DIAS_HORARIO = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+
+/** "Domingo 8:00 a. m. · Templo" para mostrar un horario en listas. */
+export function nombreHorario(h: Pick<HorarioMisa, "dia_semana" | "hora" | "lugar">): string {
+  const [hh, mm] = h.hora.split(":").map(Number);
+  const sufijo = hh < 12 ? "a. m." : "p. m.";
+  const h12 = hh % 12 === 0 ? 12 : hh % 12;
+  return `${DIAS_HORARIO[h.dia_semana]} ${h12}:${String(mm).padStart(2, "0")} ${sufijo} · ${h.lugar}`;
+}

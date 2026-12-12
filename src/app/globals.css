@@ -70,6 +70,9 @@ textarea { font: inherit; padding: .5rem; resize: vertical; }
 .dia-misas h3 { margin: .25rem 0 .5rem; font-size: 1rem; }
 .misa-renglon { padding: .25rem 0; font-size: .95rem; }
 .misa-renglon.inactivo { opacity: .55; }
+.puesto-renglon { padding: .2rem 0; flex-wrap: wrap; }
+.puesto-renglon select { min-width: 12rem; }
+p.inactivo { opacity: .55; }
 .opcion-misa { display: flex; align-items: center; gap: .6rem; border: 1px solid var(--borde); border-radius: 8px; padding: .7rem .8rem; margin: .4rem 0; font-size: 1.05rem; cursor: pointer; }
 .opcion-misa input { width: 1.4rem; height: 1.4rem; }
 .opcion-misa:has(input:checked) { border-color: var(--morado); background: color-mix(in srgb, var(--morado) 10%, transparent); }

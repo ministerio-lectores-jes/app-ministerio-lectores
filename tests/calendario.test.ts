@@ -1,0 +1,110 @@
+import { describe, expect, it } from "vitest";
+import {
+  asignacionesMisaFija, leerAsignaciones, nombresPuesto, pideDisponibilidad, puedeOfrecerse, textoCalendario,
+} from "../src/lib/calendario";
+import { nombreHorario } from "../src/lib/horarios";
+
+const H8 = "h-domingo-8";
+const integrante = { id: "a", tipo: "lector_integrante", misa_fija_horario_id: null, lee_entre_semana: false };
+const fija = { id: "f", tipo: "lector_misa_fija", misa_fija_horario_id: H8, lee_entre_semana: false };
+const fijaEntreSemana = { ...fija, id: "g", lee_entre_semana: true };
+
+// Domingo 3 de enero de 2027, 8:00 a. m. en Juárez = 15:00 UTC.
+const domingo8 = { horario_id: H8, inicia_en: "2027-01-03T15:00:00Z", celebracion: { tipo: "domingo" } };
+const domingo12 = { horario_id: "h-domingo-12", inicia_en: "2027-01-03T19:00:00Z", celebracion: { tipo: "domingo" } };
+const martes = { horario_id: "h-martes", inicia_en: "2027-01-05T02:00:00Z", celebracion: { tipo: "entre_semana" } }; // lunes 7 p. m.
+const especialEntreSemana = { horario_id: null, inicia_en: "2027-02-10T02:00:00Z", celebracion: { tipo: "especial" } };
+
+describe("nombresPuesto", () => {
+  it("propone nombres según cuántos lectores", () => {
+    expect(nombresPuesto(2)).toEqual(["Primera lectura", "Salmo responsorial"]);
+    expect(nombresPuesto(3)[2]).toBe("Segunda lectura");
+    expect(nombresPuesto(5)[4]).toBe("Lectura 5");
+  });
+});
+
+describe("lector de misa fija", () => {
+  it("solo se ofrece para su misa", () => {
+    expect(puedeOfrecerse(fija, domingo8)).toBe(true);
+    expect(puedeOfrecerse(fija, domingo12)).toBe(false);
+    expect(puedeOfrecerse(fija, martes)).toBe(false);
+  });
+  it("si también lee entre semana, se ofrece entre semana pero no en domingo ni especiales", () => {
+    expect(puedeOfrecerse(fijaEntreSemana, martes)).toBe(true);
+    expect(puedeOfrecerse(fijaEntreSemana, domingo12)).toBe(false);
+    expect(puedeOfrecerse(fijaEntreSemana, especialEntreSemana)).toBe(false);
+  });
+  it("no se le pide disponibilidad de su propia misa", () => {
+    expect(pideDisponibilidad(fijaEntreSemana, domingo8)).toBe(false);
+    expect(pideDisponibilidad(fijaEntreSemana, martes)).toBe(true);
+    expect(pideDisponibilidad(integrante, domingo8)).toBe(true);
+  });
+});
+
+describe("asignacionesMisaFija", () => {
+  const misa = (id: string, base: typeof domingo8, puestos: { orden: number; persona_id: string | null }[], n = 3) =>
+    ({ id, ...base, lectores_requeridos: n, cancelada: false, puestos });
+
+  it("pone a cada uno en el primer puesto libre de su misa", () => {
+    const r = asignacionesMisaFija(
+      [misa("m1", domingo8, [{ orden: 1, persona_id: "a" }]), misa("m2", domingo12, [])],
+      [fija, fijaEntreSemana, integrante],
+    );
+    expect(r).toEqual([
+      { misa_id: "m1", orden: 2, persona_id: "f" },
+      { misa_id: "m1", orden: 3, persona_id: "g" },
+    ]);
+  });
+  it("no repite a quien ya está ni pasa del cupo", () => {
+    const r = asignacionesMisaFija(
+      [misa("m1", domingo8, [{ orden: 2, persona_id: "f" }], 2)],
+      [fija, fijaEntreSemana, { ...fija, id: "h" }],
+    );
+    expect(r).toEqual([{ misa_id: "m1", orden: 1, persona_id: "g" }]);
+  });
+  it("ignora misas canceladas", () => {
+    expect(asignacionesMisaFija([{ ...misa("m1", domingo8, []), cancelada: true }], [fija])).toEqual([]);
+  });
+});
+
+describe("leerAsignaciones", () => {
+  const id1 = "11111111-1111-1111-1111-111111111111";
+  const id2 = "22222222-2222-2222-2222-222222222222";
+  it("lee nombre y persona de cada renglón", () => {
+    const f = new FormData();
+    f.set("nombre_1", "  Primera   lectura "); f.set("persona_1", id1);
+    f.set("nombre_2", ""); f.set("persona_2", "");
+    expect(leerAsignaciones(f, 2)).toEqual({
+      ok: true,
+      filas: [
+        { orden: 1, nombre: "Primera lectura", persona_id: id1 },
+        { orden: 2, nombre: "Salmo responsorial", persona_id: null },
+      ],
+    });
+  });
+  it("rechaza a la misma persona dos veces", () => {
+    const f = new FormData();
+    f.set("persona_1", id2); f.set("persona_2", id2);
+    expect(leerAsignaciones(f, 2).ok).toBe(false);
+  });
+});
+
+describe("textoCalendario", () => {
+  it("arma el texto para WhatsApp por día", () => {
+    const t = textoCalendario("enero 2027", [{
+      inicia_en: domingo8.inicia_en, lugar: "Templo", cancelada: false, celebracion: { nombre: "Domingo 3 de enero" },
+      puestos: [{ orden: 2, nombre: "Salmo responsorial", apodo: null }, { orden: 1, nombre: "Primera lectura", apodo: "Mary" }],
+    }]);
+    expect(t).toContain("*Domingo 3 de enero*");
+    expect(t).toContain("• Primera lectura: Mary");
+    expect(t).toContain("• Salmo responsorial: (por asignar)");
+    expect(t.indexOf("Primera")).toBeLessThan(t.indexOf("Salmo"));
+  });
+});
+
+describe("nombreHorario", () => {
+  it("muestra día, hora y lugar", () => {
+    expect(nombreHorario({ dia_semana: 0, hora: "08:00:00", lugar: "Templo" })).toBe("Domingo 8:00 a. m. · Templo");
+    expect(nombreHorario({ dia_semana: 3, hora: "19:30", lugar: "Capilla" })).toBe("Miércoles 7:30 p. m. · Capilla");
+  });
+});

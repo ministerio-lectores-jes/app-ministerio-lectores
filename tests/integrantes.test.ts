@@ -55,6 +55,9 @@ describe("validarIntegrante", () => {
         cumple_anio: null,
         activo: true,
         acepta_mensajes: false,
+        misa_fija_horario_id: null,
+        lee_entre_semana: false,
+        recibe_avisos: false,
       },
     });
   });
@@ -111,5 +114,24 @@ describe("nombreParaSaludo", () => {
   it("usa el apodo y, si falta, el primer nombre", () => {
     expect(nombreParaSaludo({ nombre: "María López", apodo: "Mary" })).toBe("Mary");
     expect(nombreParaSaludo({ nombre: "María López", apodo: null })).toBe("María");
+  });
+});
+
+describe("lector de misa fija", () => {
+  const horario = "0b6d6f3e-2a49-4c55-9a51-3b2c6a0f7e11";
+  it("exige elegir su misa fija", () => {
+    const r = validarIntegrante(formulario({ ...valido, tipo: "lector_misa_fija" }), 2026);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errores.misa_fija_horario_id).toBeDefined();
+  });
+  it("guarda la misa fija, entre semana y avisos", () => {
+    const r = validarIntegrante(formulario({
+      ...valido, tipo: "lector_misa_fija", misa_fija_horario_id: horario, lee_entre_semana: "on", recibe_avisos: "on",
+    }), 2026);
+    expect(r.ok && r.datos).toMatchObject({ misa_fija_horario_id: horario, lee_entre_semana: true, recibe_avisos: true });
+  });
+  it("a los demás tipos no les guarda misa fija", () => {
+    const r = validarIntegrante(formulario({ ...valido, misa_fija_horario_id: horario, lee_entre_semana: "on" }), 2026);
+    expect(r.ok && r.datos).toMatchObject({ misa_fija_horario_id: null, lee_entre_semana: false });
   });
 });

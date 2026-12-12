@@ -2,6 +2,7 @@
 export const TIPOS_INTEGRANTE = [
   { valor: "lector_integrante", nombre: "Lector integrante", opcional: false },
   { valor: "lector_apoyo", nombre: "Lector de apoyo", opcional: false },
+  { valor: "lector_misa_fija", nombre: "Lector de misa fija", opcional: true },
   { valor: "parroco", nombre: "Párroco", opcional: false },
   { valor: "vicario", nombre: "Vicario", opcional: true },
   { valor: "diacono", nombre: "Diácono", opcional: true },
@@ -26,6 +27,12 @@ export interface Integrante {
   cumple_anio: number | null;
   activo: boolean;
   acepta_mensajes: boolean;
+  /** Solo para "Lector de misa fija": el horario en el que siempre lee. */
+  misa_fija_horario_id: string | null;
+  /** Lector de misa fija que además lee entre semana (se le pide disponibilidad de esos días). */
+  lee_entre_semana: boolean;
+  /** Recibe los avisos generales del tablero. */
+  recibe_avisos: boolean;
 }
 
 export type DatosIntegrante = Omit<Integrante, "id">;
@@ -113,6 +120,12 @@ export function validarIntegrante(form: FormData, anioActual = new Date().getFul
     errores.cumple_dia = "El día no existe en ese mes.";
   }
 
+  const misaFija = tipo === "lector_misa_fija";
+  const horario = texto("misa_fija_horario_id");
+  if (misaFija && !/^[0-9a-f-]{36}$/i.test(horario)) {
+    errores.misa_fija_horario_id = "Elige la misa en la que siempre lee.";
+  }
+
   if (Object.keys(errores).length > 0) return { ok: false, errores };
 
   return {
@@ -127,6 +140,9 @@ export function validarIntegrante(form: FormData, anioActual = new Date().getFul
       cumple_anio: anio,
       activo: form.get("activo") === "on",
       acepta_mensajes: form.get("acepta_mensajes") === "on",
+      misa_fija_horario_id: misaFija ? horario : null,
+      lee_entre_semana: misaFija && form.get("lee_entre_semana") === "on",
+      recibe_avisos: form.get("recibe_avisos") === "on",
     },
   };
 }
