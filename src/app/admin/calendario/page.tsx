@@ -1,3 +1,4 @@
+import { resumenCitas } from "@/lib/lecturas";
 import { supabaseServidor } from "@/lib/supabase";
 import {
   agruparPorDia, claveMes, horaMisa, leerMes, mesSiguiente, nombreDia, nombreMes, rangoDelMes,
@@ -53,6 +54,9 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
       .eq("activo", true).in("tipo", [...TIPOS_ASIGNABLES]).order("apodo"),
   ]);
   const misas = (misasData ?? []) as unknown as Misa[];
+  const { data: lecturasMes } = await db.from("lectura_dia").select("fecha, misa, orden, cita")
+    .gte("fecha", claveMes(anio, mes) + "-01").lt("fecha", siguiente + "-01");
+  const citasDe = (fecha: string) => resumenCitas((lecturasMes ?? []).filter((l) => l.fecha === fecha));
   const personas = (personasData ?? []) as Persona[];
   const { data: disp } = misas.length
     ? await db.from("disponibilidad").select("persona_id, misa_id").eq("puede", true).in("misa_id", misas.map((m) => m.id))
@@ -224,6 +228,11 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
             <input type="hidden" name="dia" value={diaActual} />
             {despues && <input type="hidden" name="despues" value={despues} />}
             <h2>{nombreDia(diaActual)}{hoyEspecial ? ` · ${hoyEspecial}` : ""}</h2>
+            {citasDe(diaActual) && (
+              <p className="lecturas-del-dia">
+                📖 Lecturas: {citasDe(diaActual)} · <a href={`/admin/lecturas?dia=${diaActual}`}>ver</a>
+              </p>
+            )}
             {params.guardado && (
               <p role="status" className="aviso-ok">
                 {params.guardado === diaActual ? "Guardado." : `Se guardó el ${nombreDia(params.guardado).toLowerCase()}. Sigue este día.`}

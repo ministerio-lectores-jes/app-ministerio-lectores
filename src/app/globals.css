@@ -165,3 +165,17 @@ body { background-image: url("/fondo-catolico.svg"); background-attachment: fixe
 .confirmar-borrar p { margin: 0 0 .6rem; }
 button.peligro { background: #b42318; }
 .dato-fijo { padding: .35rem .5rem; border: 1px dashed var(--borde); border-radius: 4px; background: color-mix(in srgb, var(--texto) 5%, transparent); }
+
+/* Lecturas del misal */
+.interruptor-texto { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between;
+  border: 2px dashed var(--borde); border-radius: 8px; padding: .6rem .9rem; margin: 1rem 0; background: var(--fondo); }
+.interruptor-texto p { margin: 0; }
+.interruptor-texto.prendido { border-style: solid; border-color: #1e3a8a; }
+.mini-dia.con-lecturas { background: color-mix(in srgb, var(--texto) 6%, transparent); }
+.punto-liturgico { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; border: 1px solid #0003; vertical-align: middle; }
+.color-morado { background: #6b2c91; } .color-rosa { background: #e79ac4; } .color-blanco { background: #fff; }
+.color-verde { background: #2e7d32; } .color-rojo { background: #c62828; }
+.tarjeta-lectura h4 { margin: 0; }
+.tarjeta-lectura textarea { width: 100%; font: inherit; line-height: 1.5; padding: .5rem; margin-top: .5rem; }
+.tarjeta-lectura details summary { cursor: pointer; color: var(--morado); font-weight: 600; }
+.lecturas-del-dia { margin: .25rem 0 1rem; font-size: .95rem; }

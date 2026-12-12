@@ -8,6 +8,7 @@ const SECCIONES = [
   { href: "/admin/personas", icono: "👥", titulo: "Integrantes", texto: "Alta y datos de lectores, clero y colaboradores." },
   { href: "/admin/disponibilidad", icono: "✋", titulo: "Disponibilidad", texto: "Pedir y revisar qué días puede leer cada quien." },
   { href: "/admin/calendario", icono: "🗓️", titulo: "Calendario", texto: "Asignar lectores a cada misa del mes." },
+  { href: "/admin/lecturas", icono: "📖", titulo: "Lecturas", texto: "Las lecturas de cada día, tomadas del misal." },
   { href: "/admin/avisos", icono: "📢", titulo: "Avisos", texto: "Mensajes para todo el ministerio por WhatsApp." },
 ];
 
