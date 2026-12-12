@@ -131,6 +131,9 @@ main:has(.horarios-layout) { max-width: 1200px; }
 .aviso-cambio-horario p { margin: 0 0 .4rem; }
 .aviso-cambio-horario ol { margin: 0; padding-left: 1.2rem; display: grid; gap: .4rem; }
 .aviso-cambio-horario a { color: inherit; font-weight: bold; }
+.aviso-misal { max-width: 960px; margin: 0 auto 1rem; border: 2px solid #9a3412; background: #ffedd5; color: #7c2d12; border-radius: 8px; padding: .75rem 1rem; }
+.aviso-misal p { margin: 0 0 .3rem; }
+.aviso-misal p:last-child { margin: 0; }
 
 /* Tapiz de fondo suave con símbolos católicos (cruz, cáliz, Biblia, vela, paloma, pez). */
 body { background-image: url("/fondo-catolico.svg"); background-attachment: fixed; }
