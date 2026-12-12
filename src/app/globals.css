@@ -182,3 +182,10 @@ button.peligro { background: #b42318; }
 .tarjeta-lectura textarea { width: 100%; font: inherit; line-height: 1.5; padding: .5rem; margin-top: .5rem; }
 .tarjeta-lectura details summary { cursor: pointer; color: var(--morado); font-weight: 600; }
 .lecturas-del-dia { margin: .25rem 0 1rem; font-size: .95rem; }
+
+/* Santoral del día en Lecturas */
+.santoral { border-left: 4px solid var(--morado); background: var(--fondo); padding: .4rem .75rem; border-radius: 6px; margin-bottom: 1rem; }
+.santoral p { margin: 0 0 .25rem; }
+.santoral summary { cursor: pointer; font-size: .9rem; }
+.santoral form { margin-top: .4rem; }
+.santoral input[name="santoral"] { flex: 1; min-width: 12rem; }

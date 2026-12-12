@@ -3,7 +3,7 @@ import { aFechaLocal } from "@/lib/avisos";
 import {
   NOMBRE_COLOR, NOMBRE_LECTURA, agruparPorMisa, enviarTextoCompleto, type DiaLiturgico, type LecturaDia,
 } from "@/lib/lecturas";
-import { cambiarTextoCompleto, guardarLectura } from "./acciones";
+import { cambiarTextoCompleto, guardarLectura, guardarSantoral } from "./acciones";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +26,7 @@ export default async function Lecturas({ searchParams }: { searchParams: Promise
 
   const db = supabaseServidor();
   const [{ data: dias, error }, { data: lecturas }, textoCompleto] = await Promise.all([
-    db.from("dia_liturgico").select("fecha, nombre, color").gte("fecha", desde).lte("fecha", hasta).order("fecha"),
+    db.from("dia_liturgico").select("fecha, nombre, color, santoral").gte("fecha", desde).lte("fecha", hasta).order("fecha"),
     db.from("lectura_dia").select("*").eq("fecha", pedido).order("misa").order("orden"),
     enviarTextoCompleto(db),
   ]);
@@ -88,9 +88,25 @@ export default async function Lecturas({ searchParams }: { searchParams: Promise
         <div className="dia-elegido">
           <h2 style={{ textTransform: "capitalize" }}>{fechaLarga(pedido)}</h2>
           {dia ? (
-            <p>
-              <strong>{dia.nombre}</strong> · Color: <i className={`punto-liturgico color-${dia.color}`} /> {NOMBRE_COLOR[dia.color]}
-            </p>
+            <>
+              <p>
+                <strong>{dia.nombre}</strong> · Color: <i className={`punto-liturgico color-${dia.color}`} /> {NOMBRE_COLOR[dia.color]}
+              </p>
+              <div className="santoral">
+                <p>
+                  <span aria-hidden="true">🕊️</span> <strong>Santoral:</strong> {dia.santoral || <em>sin dato</em>}
+                  {params.guardado === "santoral" && <span className="aviso-ok"> Guardado ✓</span>}
+                </p>
+                <details>
+                  <summary>Corregir el santoral</summary>
+                  <form action={guardarSantoral} className="fila">
+                    <input type="hidden" name="fecha" value={dia.fecha} />
+                    <input name="santoral" defaultValue={dia.santoral ?? ""} maxLength={120} aria-label="Santoral del día" />
+                    <button type="submit">Guardar</button>
+                  </form>
+                </details>
+              </div>
+            </>
           ) : (
             <p>No hay lecturas cargadas para este día.</p>
           )}
