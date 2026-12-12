@@ -164,3 +164,4 @@ body { background-image: url("/fondo-catolico.svg"); background-attachment: fixe
 .confirmar-borrar { border: 2px solid #b42318; background: #fef3f2; color: #4a1410; border-radius: 8px; padding: 1rem; }
 .confirmar-borrar p { margin: 0 0 .6rem; }
 button.peligro { background: #b42318; }
+.dato-fijo { padding: .35rem .5rem; border: 1px dashed var(--borde); border-radius: 4px; background: color-mix(in srgb, var(--texto) 5%, transparent); }

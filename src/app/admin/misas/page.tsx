@@ -19,9 +19,8 @@ function TarjetaHorario({ h, dia }: { h?: HorarioMisa; dia: number }) {
       <div className="campos">
         <label>
           Día
-          <select name="dia_semana" defaultValue={h?.dia_semana ?? dia}>
-            {DIAS.map((d, i) => <option key={d} value={i}>{d}</option>)}
-          </select>
+          <input type="hidden" name="dia_semana" value={h?.dia_semana ?? dia} />
+          <span className="dato-fijo">{DIAS[h?.dia_semana ?? dia]}</span>
         </label>
         <label>
           Hora
