@@ -7,6 +7,7 @@ const ENLACES = [
   ["/admin/personas", "Integrantes"],
   ["/admin/disponibilidad", "Disponibilidad"],
   ["/admin/calendario", "Calendario"],
+  ["/admin/lecturas", "Lecturas"],
   ["/admin/avisos", "Avisos"],
 ];
 
