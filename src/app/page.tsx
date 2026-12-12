@@ -36,7 +36,7 @@ export default async function Inicio() {
           {hoy.nombreDia && <p><strong>{hoy.nombreDia}</strong></p>}
           <p>
             <strong>Santoral:</strong> {hoy.santoral ?? "—"}{" · "}
-            <strong>Color:</strong> <i className={`punto-liturgico color-${hoy.color}`} /> {NOMBRE_COLOR[hoy.color]}
+            <strong>Color litúrgico:</strong> <i className={`punto-liturgico color-${hoy.color}`} /> {NOMBRE_COLOR[hoy.color]}
           </p>
         </div>
       </div>

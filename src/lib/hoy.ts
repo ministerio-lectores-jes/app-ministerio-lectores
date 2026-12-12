@@ -9,6 +9,8 @@ export interface Hoy {
   /** Color que manda: el del misal si ya está cargado; si no, el calculado del tiempo litúrgico. */
   color: ColorLiturgico;
   tono: string;
+  /** Color de la barra del navegador en el celular. */
+  tonoNavegador: string;
   nombreDia: string | null;
   santoral: string | null;
 }
@@ -28,5 +30,5 @@ export const hoyLiturgico = cache(async (): Promise<Hoy> => {
     // Sin conexión o sin variables: se usa el color calculado.
   }
   const color = COLORES.includes(delMisal?.color as ColorLiturgico) ? (delMisal!.color as ColorLiturgico) : tiempo.color;
-  return { fecha, tiempo, color, tono: TONOS[color], nombreDia: delMisal?.nombre ?? null, santoral: delMisal?.santoral ?? null };
+  return { fecha, tiempo, color, tono: TONOS[color], tonoNavegador: color === "blanco" ? "#ffffff" : TONOS[color], nombreDia: delMisal?.nombre ?? null, santoral: delMisal?.santoral ?? null };
 });

@@ -208,3 +208,10 @@ html { scroll-padding-top: calc(var(--alto-barra, 64px) + 3.5rem); }
 .hoy-liturgico p { margin: 0 0 .2rem; }
 .hoy-liturgico p:last-child { margin: 0; }
 .hoy-fecha { color: var(--morado); font-weight: bold; }
+
+/* Días de color litúrgico blanco: barra blanca con letras gris oscuro y una línea dorada. */
+.dia-blanco .barra { background: #fff; border-bottom: 3px solid #c9a227; }
+.dia-blanco .barra a, .dia-blanco .tiempo-liturgico { color: #27272a; }
+.dia-blanco .barra nav a { background: #fff; border: 1px solid #a1a1aa; }
+.dia-blanco .barra nav a:hover, .dia-blanco .barra nav a:focus-visible { background: #f4f4f5; }
+.dia-blanco .barra nav a[aria-current="page"] { background: #3f3f46; border-color: #3f3f46; color: #fff; }
