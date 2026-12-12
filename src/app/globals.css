@@ -122,3 +122,6 @@ main:has(.horarios-layout) { max-width: 1200px; }
   .dias-semana .paso { width: 100%; }
   .dia-semana { flex-direction: column; flex: 1 1 calc(25% - .4rem); padding: .5rem .3rem; font-size: .95rem; text-align: center; }
 }
+.agregar-misa { margin-top: .5rem; text-align: center; padding: .7rem .8rem; }
+.nota-especial { font-size: .85rem; opacity: .8; margin: .5rem 0 0; }
+@media (max-width: 800px) { .agregar-misa, .nota-especial { width: 100%; } }

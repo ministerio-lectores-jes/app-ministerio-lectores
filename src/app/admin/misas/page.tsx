@@ -8,7 +8,7 @@ const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "
 
 function TarjetaHorario({ h, dia }: { h?: HorarioMisa; dia: number }) {
   return (
-    <form action={guardarHorario} className={`tarjeta-horario${h ? "" : " nuevo"}`}>
+    <form action={guardarHorario} id={h ? undefined : "agregar"} className={`tarjeta-horario${h ? "" : " nuevo"}`}>
       {h ? null : <h2>Agregar misa del {DIAS[dia].toLowerCase()}</h2>}
       {h && <input type="hidden" name="id" value={h.id} />}
       <div className="campos">
@@ -88,6 +88,11 @@ export default async function HorariosMisa({ searchParams }: { searchParams: Pro
               </a>
             );
           })}
+          <a href={`/admin/misas?dia=${dia}#agregar`} className="boton agregar-misa">+ Agregar misa del {DIAS[dia].toLowerCase()}</a>
+          <p className="nota-especial">
+            ¿Una celebración especial (Navidad, Vigilia Pascual…)? Esa misa se agrega en{" "}
+            <a href="/admin/disponibilidad">Disponibilidad</a>, en el mes que toca.
+          </p>
         </nav>
         <div className="lista-horarios">
           <p className="paso">2. Revisa o agrega las misas del {DIAS[dia].toLowerCase()}</p>
