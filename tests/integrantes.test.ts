@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mostrarCelular, mostrarCumple, nombreParaSaludo, normalizarCelular, validarIntegrante } from "../src/lib/integrantes";
+import { mismoApodo, mostrarCelular, mostrarCumple, nombreParaSaludo, normalizarCelular, validarIntegrante } from "../src/lib/integrantes";
 
 function formulario(campos: Record<string, string>) {
   const f = new FormData();
@@ -133,5 +133,13 @@ describe("lector de misa fija", () => {
   it("a los demás tipos no les guarda misa fija", () => {
     const r = validarIntegrante(formulario({ ...valido, misa_fija_horario_id: horario, lee_entre_semana: "on" }), 2026);
     expect(r.ok && r.datos).toMatchObject({ misa_fija_horario_id: null, lee_entre_semana: false });
+  });
+});
+
+describe("mismoApodo", () => {
+  it("no distingue mayúsculas, acentos ni espacios", () => {
+    expect(mismoApodo("Mary", " mary ")).toBe(true);
+    expect(mismoApodo("José", "jose")).toBe(true);
+    expect(mismoApodo("Mary", "Mary L.")).toBe(false);
   });
 });

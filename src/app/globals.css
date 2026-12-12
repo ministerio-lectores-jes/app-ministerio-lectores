@@ -77,3 +77,4 @@ p.inactivo { opacity: .55; }
 .opcion-misa input { width: 1.4rem; height: 1.4rem; }
 .opcion-misa:has(input:checked) { border-color: var(--morado); background: color-mix(in srgb, var(--morado) 10%, transparent); }
 .sin-borde { border: 0; padding: 0; margin: 0 0 1rem; }
+.opcion-ocupada { color: #999; }

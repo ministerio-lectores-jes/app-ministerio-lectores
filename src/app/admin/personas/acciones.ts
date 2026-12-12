@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { exigirAdministrador } from "@/lib/sesion";
 import { supabaseServidor } from "@/lib/supabase";
-import { validarIntegrante, type ResultadoValidacion } from "@/lib/integrantes";
+import { mismoApodo, validarIntegrante, type ResultadoValidacion } from "@/lib/integrantes";
 
 export type EstadoFormulario = {
   errores?: Extract<ResultadoValidacion, { ok: false }>["errores"];
@@ -19,6 +19,13 @@ export async function guardarIntegrante(_previo: EstadoFormulario, form: FormDat
 
   const id = form.get("id")?.toString() || undefined;
   const db = supabaseServidor();
+
+  // El apodo identifica a la persona en el calendario: no se puede repetir.
+  const { data: otros } = await db.from("persona").select("id, nombre, apodo");
+  const repetido = (otros ?? []).find((o) => o.id !== id && mismoApodo(o.apodo ?? "", resultado.datos.apodo));
+  if (repetido) {
+    return { errores: { apodo: `Ya se usa para ${repetido.nombre}. Escribe uno distinto, por ejemplo "${resultado.datos.apodo} ${resultado.datos.nombre.split(" ")[1]?.[0] ?? "2"}."` } };
+  }
   const { error } = id
     ? await db.from("persona").update(resultado.datos).eq("id", id)
     : await db.from("persona").insert(resultado.datos);
