@@ -1,10 +1,10 @@
 import { NOMBRE_COLOR } from "@/lib/lecturas";
 import { supabaseServidor } from "@/lib/supabase";
-import { agruparPorDia, claveMes, horaMisa, leerMes, mesSiguiente, nombreDia, nombreMes, rangoDelMes } from "@/lib/disponibilidad";
+import { agruparPorDia, claveMes, fechaLocal, horaMisa, leerMes, mesSiguiente, nombreDia, nombreMes, rangoDelMes } from "@/lib/disponibilidad";
 import { esDomingoOFiesta, faltanEnMisa, nombreCortoPuesto, nombresPuesto, vecesPorLector, type MisaParaTexto } from "@/lib/calendario";
 import { unaAsignacion } from "@/lib/asignaciones-db";
 import { nombreParaSaludo } from "@/lib/integrantes";
-import { BotonImprimir } from "./imprimir";
+import { BotonImprimir, type MisaIncompleta } from "./imprimir";
 
 export const dynamic = "force-dynamic";
 
@@ -71,13 +71,17 @@ export default async function ReporteMes({ searchParams }: { searchParams: Promi
   const veces = vecesPorLector(conNombres);
   const totalPuestos = conLectores.reduce((s, m) => s + m.lectores_requeridos, 0);
   const faltan = conNombres.reduce((s, m) => s + m.faltan, 0);
+  const incompletas: MisaIncompleta[] = conNombres.filter((m) => m.faltan > 0).map((m) => {
+    const fecha = fechaLocal(m.inicia_en);
+    return { dia: nombreDia(fecha), hora: horaMisa(m.inicia_en), faltan: m.faltan, enlace: `/admin/calendario?mes=${clave}&dia=${fecha}` };
+  });
   const enlace = (v: string) => `/admin/calendario/reporte?mes=${clave}&ver=${v}`;
 
   return (
     <section className="reporte">
       <div className="fila no-imprimir">
         <a href={`/admin/calendario?mes=${clave}`}>← Volver al calendario</a>
-        <BotonImprimir />
+        <BotonImprimir incompletas={incompletas} />
       </div>
       <div className="filtro-reporte no-imprimir" role="group" aria-label="Qué misas mostrar">
         {(Object.keys(FILTROS) as (keyof typeof FILTROS)[]).map((k) => (
