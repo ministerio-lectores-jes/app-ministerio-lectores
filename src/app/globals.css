@@ -316,3 +316,5 @@ summary.boton { background: var(--morado); color: #fff; border-radius: 6px; text
 .aviso-imprimir .fila { gap: .5rem; justify-content: flex-end; flex-wrap: wrap; }
 .reporte > .fila { align-items: flex-start; }
 .aviso-imprimir ul { max-height: 14rem; overflow-y: auto; }
+.misa-grupo label input { display: block; margin: .3rem 0; max-width: 20rem; }
+.misa-grupo label small { display: block; }
