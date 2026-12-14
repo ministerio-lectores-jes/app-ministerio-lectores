@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { supabaseServidor } from "@/lib/supabase";
 import {
@@ -5,7 +6,8 @@ import {
 } from "@/lib/disponibilidad";
 import { nombreParaSaludo } from "@/lib/integrantes";
 import { pideDisponibilidad, type MisaAsignable } from "@/lib/calendario";
-import { guardarDisponibilidad } from "./acciones";
+import { firmaValida, nombreCookie, secretoVerificacion } from "@/lib/verificacion-lector";
+import { guardarDisponibilidad, verificarLector } from "./acciones";
 
 export const dynamic = "force-dynamic";
 
@@ -13,13 +15,13 @@ export const metadata = { robots: { index: false, follow: false } };
 
 export default async function Disponibilidad({
   params, searchParams,
-}: { params: Promise<{ token: string }>; searchParams: Promise<{ guardado?: string; cerrado?: string }> }) {
+}: { params: Promise<{ token: string }>; searchParams: Promise<{ guardado?: string; cerrado?: string; error?: string }> }) {
   const { token } = await params;
-  const { guardado, cerrado } = await searchParams;
+  const { guardado, cerrado, error } = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(token)) notFound();
 
   const db = supabaseServidor();
-  const { data: persona } = await db.from("persona").select("id, nombre, apodo, tipo, misa_fija_horario_id, lee_entre_semana")
+  const { data: persona } = await db.from("persona").select("id, nombre, apodo, tipo, misa_fija_horario_id, lee_entre_semana, celular")
     .eq("token_acceso", token).eq("activo", true).maybeSingle();
   if (!persona) notFound();
   const saludo = nombreParaSaludo(persona);
@@ -35,6 +37,30 @@ export default async function Disponibilidad({
         <h1>Hola, {saludo}</h1>
         {cerrado && <p className="aviso-error">La disponibilidad de ese mes ya se cerró.</p>}
         <p>Por ahora no hay ningún mes abierto para marcar disponibilidad. Te avisaremos cuando se abra el siguiente.</p>
+      </section>
+    );
+  }
+
+  // Antes de mostrar sus días, que confirme que es él: últimos 4 dígitos de su celular.
+  const verificado = firmaValida((await cookies()).get(nombreCookie(token))?.value, token, persona.celular, secretoVerificacion());
+  if (!verificado) {
+    return (
+      <section className="angosto">
+        <h1>Hola, {saludo}</h1>
+        <p>Para cuidar tu información, confirma que eres tú.</p>
+        <form action={verificarLector} className="formulario verificar-lector">
+          <input type="hidden" name="token" value={token} />
+          <label>
+            Escribe los <strong>últimos 4 números</strong> de tu celular
+            <input name="digitos" inputMode="numeric" pattern="[0-9 ]*" maxLength={5} autoComplete="off" required
+              placeholder="0000" aria-invalid={error === "digitos" || undefined} />
+          </label>
+          {error === "digitos" && (
+            <p role="alert" className="aviso-error">Esos números no coinciden. Revisa e intenta otra vez.</p>
+          )}
+          <button type="submit" className="grande">Continuar</button>
+        </form>
+        <p><small>Si este enlace no es tuyo, por favor no lo uses. Si cambiaste de celular, avísale a la coordinación.</small></p>
       </section>
     );
   }
