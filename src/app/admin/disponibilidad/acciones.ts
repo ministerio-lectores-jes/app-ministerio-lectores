@@ -9,8 +9,10 @@ import { claveMes, esDomingo, finDelDia, leerMes, lectoresSugeridos, nombreDia }
 import { localAUtc } from "@/lib/zona-horaria";
 import { llenarMisasFijas } from "@/lib/asignaciones-db";
 import { rangoDelMes } from "@/lib/disponibilidad";
+import { leerGrupo } from "@/lib/horarios";
 
 const volver = (mes: string, extra = "") => redirect(`/admin/disponibilidad?mes=${mes}${extra}`);
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Crea (o completa) las misas del mes desde los horarios y abre la disponibilidad. */
 export async function prepararMes(form: FormData) {
@@ -63,22 +65,7 @@ export async function prepararMes(form: FormData) {
   await llenarMisasFijas(db, desde, hasta);
 
   revalidatePath("/admin/disponibilidad");
-  volver(clave, `&listo=${misas.length}`);
-}
-
-/** Cambia cuántos lectores necesita una misa, o la cancela / reactiva. */
-export async function guardarMisa(form: FormData) {
-  await exigirAdministrador();
-  const id = form.get("id")?.toString();
-  const mes = form.get("mes")?.toString() ?? "";
-  const lectores = Number(form.get("lectores_requeridos"));
-  if (!id || !Number.isInteger(lectores) || lectores < 1 || lectores > 12) return;
-  await supabaseServidor()
-    .from("misa")
-    .update({ lectores_requeridos: lectores, cancelada: form.get("cancelada") === "on" })
-    .eq("id", id);
-  revalidatePath("/admin/disponibilidad");
-  volver(mes);
+  volver(clave, `&paso=1&listo=${misas.length}`);
 }
 
 /** Agrega una misa que no está en los horarios (Nochebuena, Vigilia Pascual, etc.). */
@@ -105,10 +92,10 @@ export async function agregarMisaEspecial(form: FormData) {
   const { error: e2 } = await db.from("misa").insert({
     celebracion_id: cel.id, inicia_en: inicia.toISOString(), lugar, lectores_requeridos: Math.min(Math.max(lectores, 1), 12), modificada: true,
   });
-  if (e2?.code === "23505") volver(mes, "&error=duplicada");
+  if (e2?.code === "23505") volver(mes, `&paso=1&dia=${fecha}&error=duplicada`);
   if (e2) throw new Error(e2.message);
   revalidatePath("/admin/disponibilidad");
-  volver(mes);
+  volver(mes, `&paso=1&dia=${fecha}&guardado=1`);
 }
 
 /** Cierra o vuelve a abrir la disponibilidad del mes. */
@@ -122,5 +109,33 @@ export async function cambiarCierre(form: FormData) {
   if (!cerrar && nueva) cambios.cierra_en = nueva.toISOString();
   if (id) await supabaseServidor().from("periodo_disponibilidad").update(cambios).eq("id", id);
   revalidatePath("/admin/disponibilidad");
-  volver(mes);
+  const paso = form.get("paso")?.toString();
+  volver(mes, paso && /^[123]$/.test(paso) ? `&paso=${paso}` : "");
+}
+
+/** Guarda las misas de un día: cuántos lectores necesita cada una, si se cancela y si la cubre otro grupo. */
+export async function guardarMisasDelDia(form: FormData) {
+  await exigirAdministrador();
+  const mes = form.get("mes")?.toString() ?? "";
+  const dia = form.get("dia")?.toString() ?? "";
+  const ids = form.getAll("misa").map(String).filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+  if (!FECHA.test(dia) || ids.length === 0) volver(mes, "&paso=1");
+
+  const db = supabaseServidor();
+  const { data: actuales } = await db.from("misa").select("id, grupo").in("id", ids);
+  for (const m of actuales ?? []) {
+    const lectores = Number(form.get(`${m.id}:lectores`));
+    const grupo = leerGrupo(form.get(`${m.id}:grupo`));
+    const cambios: Record<string, unknown> = { cancelada: form.get(`${m.id}:cancelada`) === "on", grupo };
+    if (Number.isInteger(lectores) && lectores >= 1 && lectores <= 12) cambios.lectores_requeridos = lectores;
+    const { error } = await db.from("misa").update(cambios).eq("id", m.id);
+    if (error) throw new Error(error.message);
+    // Si ahora la cubre otro grupo, se quitan sus lectores y recordatorios.
+    if (grupo && !m.grupo) {
+      const { error: e2 } = await db.from("puesto").delete().eq("misa_id", m.id);
+      if (e2) throw new Error(e2.message);
+    }
+  }
+  revalidatePath("/admin/disponibilidad");
+  volver(mes, `&paso=1&dia=${dia}&guardado=1`);
 }

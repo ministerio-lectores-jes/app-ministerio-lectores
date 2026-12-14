@@ -126,3 +126,43 @@ export function misasDeDiasMarcados(
   const dias = new Set(form.getAll("dia").map(String));
   return new Set(misas.filter((m) => dias.has(fechaLocal(m.inicia_en, zona))).map((m) => m.id));
 }
+
+/** Los tres pasos de la pantalla de Disponibilidad. */
+export type PasoDisponibilidad = 1 | 2 | 3;
+
+export function leerPaso(valor: string | undefined | null): PasoDisponibilidad | null {
+  return valor === "1" || valor === "2" || valor === "3" ? (Number(valor) as PasoDisponibilidad) : null;
+}
+
+/**
+ * En qué paso abrir: recién preparado (nadie ha respondido ni se ha enviado nada) → revisar misas;
+ * abierta → pedir disponibilidad; cerrada → ver si alcanzan.
+ */
+export function pasoInicial(abierto: boolean, respondieron: number, enviados: number): PasoDisponibilidad {
+  if (!abierto) return 3;
+  return respondieron === 0 && enviados === 0 ? 1 : 2;
+}
+
+/** Recordatorio corto para quien ya recibió la invitación y no ha respondido. */
+export function textoRecordatorioDisponibilidad(apodo: string, mes: string, enlace: string, limite: string): string {
+  return `Hola ${apodo}, te recuerdo marcar tus días para ${mes}; se cierra el ${limite}: ${enlace} ¡Gracias!`;
+}
+
+/** Mensaje para pedir que alguien cubra una misa a la que le faltan lectores. */
+export function textoPedirAyuda(apodo: string, dia: string, hora: string): string {
+  return `Hola ${apodo}, nos falta un lector el ${dia.toLowerCase()} a las ${hora}. ¿Podrías ayudarnos a proclamar la Palabra? Dios te bendiga.`;
+}
+
+/**
+ * ¿Alcanzan los lectores disponibles para una misa? Cuenta a quienes marcaron el día
+ * y a quienes ya están asignados (por ejemplo, el lector de misa fija), sin repetir.
+ */
+export function faltanDisponibles(
+  m: { cancelada: boolean; grupo?: string | null; lectores_requeridos: number },
+  pueden: Iterable<string>,
+  asignados: Iterable<string> = [],
+): number {
+  if (m.cancelada || m.grupo) return 0;
+  const total = new Set([...pueden, ...asignados]).size;
+  return Math.max(m.lectores_requeridos - total, 0);
+}

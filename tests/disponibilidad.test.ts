@@ -84,3 +84,32 @@ describe("periodo", () => {
     expect([...misasDeDiasMarcados(f, misas, Z)].sort()).toEqual(["a", "b"]);
   });
 });
+
+import { faltanDisponibles, leerPaso, pasoInicial, textoPedirAyuda, textoRecordatorioDisponibilidad } from "../src/lib/disponibilidad";
+
+describe("pantalla de disponibilidad en pasos", () => {
+  it("abre en el paso que toca", () => {
+    expect(pasoInicial(true, 0, 0)).toBe(1);
+    expect(pasoInicial(true, 0, 3)).toBe(2);
+    expect(pasoInicial(true, 5, 0)).toBe(2);
+    expect(pasoInicial(false, 0, 0)).toBe(3);
+  });
+  it("lee el paso de la dirección", () => {
+    expect(leerPaso("2")).toBe(2);
+    expect(leerPaso("4")).toBeNull();
+    expect(leerPaso(undefined)).toBeNull();
+  });
+  it("cuenta disponibles y asignados sin repetir", () => {
+    const m = { cancelada: false, grupo: null, lectores_requeridos: 3 };
+    expect(faltanDisponibles(m, ["a", "b"])).toBe(1);
+    expect(faltanDisponibles(m, ["a", "b"], ["b", "c"])).toBe(0);
+    expect(faltanDisponibles({ ...m, grupo: "Pastoral Juvenil" }, [])).toBe(0);
+    expect(faltanDisponibles({ ...m, cancelada: true }, [])).toBe(0);
+  });
+  it("arma los mensajes", () => {
+    expect(textoRecordatorioDisponibilidad("Luis", "enero 2027", "https://x/d/1", "25 de diciembre"))
+      .toBe("Hola Luis, te recuerdo marcar tus días para enero 2027; se cierra el 25 de diciembre: https://x/d/1 ¡Gracias!");
+    expect(textoPedirAyuda("Chava", "Sábado 16 de enero", "6:00 p.m."))
+      .toContain("nos falta un lector el sábado 16 de enero a las 6:00 p.m.");
+  });
+});
