@@ -277,7 +277,7 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
                 </button>
               )}
             </div>
-            <small>El número entre paréntesis es cuántas veces lee esa persona en el mes. Al guardar, la app programa sus recordatorios de 15 horas y 1 hora antes.</small>
+            <small>El número entre paréntesis es cuántas veces lee esa persona en el mes. Al guardar, la app programa sus recordatorios de 24 horas y 1 hora antes.</small>
           </form>
         </div>
       )}

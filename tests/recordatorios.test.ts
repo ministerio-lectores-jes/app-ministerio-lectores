@@ -21,22 +21,30 @@ describe("horario de silencio", () => {
 });
 
 describe("calcularRecordatorios", () => {
-  it("misa 7:00 p. m.: el de 15 h (4:00 a. m.) se mueve a las 9:00 p. m. del día anterior", () => {
-    const [r15, r1] = calcularRecordatorios(misa(2026, 12, 6, 19));
-    expect(local(r15.programadoPara)).toBe("2026-12-05 21:00");
-    expect(r15.ajustadoPorSilencio).toBe(true);
-    expect(local(r1.programadoPara)).toBe("2026-12-06 18:00");
+  it("misa 4:00 p. m.: el primero sale 24 h antes, 4:00 p. m. del día anterior", () => {
+    const [r24, r1] = calcularRecordatorios(misa(2026, 12, 6, 16));
+    expect(r24.tipo).toBe("previo_15h");
+    expect(local(r24.programadoPara)).toBe("2026-12-05 16:00");
+    expect(r24.ajustadoPorSilencio).toBe(false);
+    expect(local(r1.programadoPara)).toBe("2026-12-06 15:00");
   });
 
-  it("misa 9:00 a. m.: el de 15 h queda a las 6:00 p. m. del día anterior, sin ajuste", () => {
-    const [r15] = calcularRecordatorios(misa(2026, 12, 6, 9));
-    expect(local(r15.programadoPara)).toBe("2026-12-05 18:00");
-    expect(r15.ajustadoPorSilencio).toBe(false);
+  it("misa 7:00 p. m.: 7:00 p. m. del día anterior, sin ajuste", () => {
+    const [r24] = calcularRecordatorios(misa(2026, 12, 6, 19));
+    expect(local(r24.programadoPara)).toBe("2026-12-05 19:00");
+    expect(r24.ajustadoPorSilencio).toBe(false);
   });
 
-  it("misa 1:00 p. m.: 10:00 p. m. está en silencio, se adelanta a 9:00 p. m.", () => {
-    const [r15] = calcularRecordatorios(misa(2026, 12, 6, 13));
-    expect(local(r15.programadoPara)).toBe("2026-12-05 21:00");
+  it("misa 6:00 a. m.: 6:00 a. m. del día anterior está en silencio, se adelanta a 9:00 p. m. de dos días antes", () => {
+    const [r24] = calcularRecordatorios(misa(2026, 12, 6, 6));
+    expect(local(r24.programadoPara)).toBe("2026-12-04 21:00");
+    expect(r24.ajustadoPorSilencio).toBe(true);
+  });
+
+  it("misa 11:00 p. m.: 11:00 p. m. del día anterior está en silencio, se adelanta a 9:00 p. m. de ese día", () => {
+    const [r24] = calcularRecordatorios(misa(2026, 12, 24, 23));
+    expect(local(r24.programadoPara)).toBe("2026-12-23 21:00");
+    expect(r24.ajustadoPorSilencio).toBe(true);
   });
 
   it("misa 7:00 a. m.: el de 1 h se envía a las 6:00 a. m. aunque sea temprano", () => {
@@ -44,15 +52,15 @@ describe("calcularRecordatorios", () => {
     expect(local(r1.programadoPara)).toBe("2026-12-06 06:00");
   });
 
-  it("misa del 1 de enero 7:00 p. m.: el día anterior es 31 de diciembre", () => {
-    const [r15] = calcularRecordatorios(misa(2027, 1, 1, 19));
-    expect(local(r15.programadoPara)).toBe("2026-12-31 21:00");
+  it("misa del 1 de enero 7:00 p. m.: el primero sale el 31 de diciembre", () => {
+    const [r24] = calcularRecordatorios(misa(2027, 1, 1, 19));
+    expect(local(r24.programadoPara)).toBe("2026-12-31 19:00");
   });
 
   it("respeta el cambio de horario de verano (marzo)", () => {
-    // 8 de marzo de 2026: inicia horario de verano en Cd. Juárez
-    const [r15, r1] = calcularRecordatorios(misa(2026, 3, 8, 19));
-    expect(local(r15.programadoPara)).toBe("2026-03-07 21:00");
+    // 8 de marzo de 2026: inicia horario de verano en Cd. Juárez; ese día dura 23 horas
+    const [r24, r1] = calcularRecordatorios(misa(2026, 3, 8, 19));
+    expect(local(r24.programadoPara)).toBe("2026-03-07 18:00");
     expect(local(r1.programadoPara)).toBe("2026-03-08 18:00");
   });
 });

@@ -17,7 +17,7 @@ Cada asignación genera dos recordatorios (`src/lib/recordatorios.ts`):
 
 | Recordatorio | Cuándo | Horario de silencio |
 |---|---|---|
-| Previo 15 h | 15 horas antes de la misa | Si cae entre 10:00 p. m. y 7:00 a. m., se envía a las **9:00 p. m. del día anterior** |
+| Previo 24 h (tipo `previo_15h` en la base, nombre histórico) | 24 horas antes de la misa | Si cae entre 10:00 p. m. y 7:00 a. m., se adelanta a las **9:00 p. m. anteriores** |
 | Previo 1 h | 1 hora antes de la misa | Siempre se envía |
 
 Si la asignación se hace tarde y la hora ya pasó, el aviso sale de inmediato mientras la
