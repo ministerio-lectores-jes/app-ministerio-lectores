@@ -133,3 +133,16 @@ describe("vista por día", () => {
     expect(siguientePendiente(new Map([["2027-01-03", 0]]), null)).toBeNull();
   });
 });
+
+import { vecesPorLector } from "../src/lib/calendario";
+
+describe("vecesPorLector", () => {
+  const misa = (cancelada: boolean, ...apodos: (string | null)[]) => ({
+    inicia_en: "2026-12-06T15:00:00Z", lugar: "Templo", cancelada, celebracion: null,
+    puestos: apodos.map((apodo, i) => ({ orden: i + 1, nombre: `L${i + 1}`, apodo })),
+  });
+  it("cuenta por persona, de más a menos, sin misas canceladas ni puestos vacíos", () => {
+    expect(vecesPorLector([misa(false, "Mary", "Juanito"), misa(false, "Mary", null), misa(true, "Juanito", "Ana")]))
+      .toEqual([["Mary", 2], ["Juanito", 1]]);
+  });
+});

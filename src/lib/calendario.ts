@@ -161,3 +161,13 @@ export function siguientePendiente(faltanPorDia: Map<string, number>, actual: st
   const pendientes = [...faltanPorDia.entries()].filter(([, f]) => f > 0).map(([d]) => d).sort();
   return pendientes.find((d) => actual === null || d > actual) ?? pendientes.find((d) => d !== actual) ?? null;
 }
+
+/** Cuántas veces lee cada quien en el mes, de más a menos (empates por nombre). */
+export function vecesPorLector(misas: MisaParaTexto[]): [string, number][] {
+  const veces = new Map<string, number>();
+  for (const m of misas) {
+    if (m.cancelada) continue;
+    for (const p of m.puestos) if (p.apodo) veces.set(p.apodo, (veces.get(p.apodo) ?? 0) + 1);
+  }
+  return [...veces.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"));
+}

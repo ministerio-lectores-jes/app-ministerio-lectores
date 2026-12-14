@@ -5,7 +5,7 @@ import { FormularioEntrar } from "./formulario";
 export const dynamic = "force-dynamic";
 
 export default async function Entrar({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  if (await administradorActual()) redirect("/admin/personas");
+  if (await administradorActual()) redirect("/");
   const { error } = await searchParams;
   return (
     <section className="angosto">

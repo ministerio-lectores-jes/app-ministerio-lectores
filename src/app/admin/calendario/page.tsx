@@ -221,6 +221,9 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
             <div style={{ marginTop: ".5rem" }}>
               <BotonCopiar texto={texto} etiqueta="Copiar calendario para WhatsApp" />
             </div>
+            <a className="boton secundario ancho-completo" style={{ marginTop: ".5rem" }} href={`/admin/calendario/reporte?mes=${clave}`}>
+              Reporte del mes en PDF
+            </a>
           </aside>
 
           <form action={guardarDia} className="dia-elegido">
