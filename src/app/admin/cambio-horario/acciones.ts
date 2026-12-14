@@ -45,7 +45,7 @@ export async function aplicarCambioDeHorario(form: FormData) {
       if (e1) throw new Error(e1.message);
       const { data: nuevo, error: e2 } = await db.from("horario_misa").insert({
         dia_semana: h.dia_semana, hora: cambio.a, lugar: h.lugar, lectores_requeridos: h.lectores_requeridos,
-        vigente_desde: fecha, vigente_hasta: h.vigente_hasta, activo: true,
+        vigente_desde: fecha, vigente_hasta: h.vigente_hasta, activo: true, grupo: h.grupo ?? null,
       }).select("id").single();
       if (e2) throw new Error(e2.message);
       nuevoId = nuevo.id;

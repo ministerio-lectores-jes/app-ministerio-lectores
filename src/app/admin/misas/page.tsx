@@ -1,5 +1,6 @@
 import { supabaseServidor } from "@/lib/supabase";
-import type { HorarioMisa } from "@/lib/horarios";
+import { MAX_NOMBRE_GRUPO, type HorarioMisa } from "@/lib/horarios";
+import { gruposConocidos } from "@/lib/grupos";
 import { borrarHorario, guardarHorario } from "./acciones";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,7 @@ function hora12(hora: string) {
 const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
 function TarjetaHorario({ h, dia }: { h?: HorarioMisa; dia: number }) {
+  const listaGrupos = "grupos-conocidos";
   return (
     <form action={guardarHorario} id={h ? undefined : "agregar"} className={`tarjeta-horario${h ? "" : " nuevo"}`}>
       {h ? null : <h2>Agregar misa del {DIAS[dia].toLowerCase()}</h2>}
@@ -44,6 +46,11 @@ function TarjetaHorario({ h, dia }: { h?: HorarioMisa; dia: number }) {
           <input type="date" name="vigente_hasta" defaultValue={h?.vigente_hasta ?? ""} />
           <small>Vacío = sin fecha de fin</small>
         </label>
+        <label className="ancho">
+          ¿La cubre otro grupo?
+          <input name="grupo" list={listaGrupos} maxLength={MAX_NOMBRE_GRUPO} defaultValue={h?.grupo ?? ""} placeholder="Vacío = la cubre el ministerio" />
+          <small>Ej. Pastoral Juvenil. Esa misa no pide disponibilidad ni manda recordatorios.</small>
+        </label>
       </div>
       <div className="fila">
         <label className="casilla">
@@ -71,6 +78,7 @@ export default async function HorariosMisa({ searchParams }: { searchParams: Pro
   const horarios = (data as HorarioMisa[] | null) ?? [];
   const delDia = horarios.filter((h) => h.dia_semana === dia);
   const cuantas = (d: number) => horarios.filter((h) => h.dia_semana === d && h.activo).length;
+  const grupos = await gruposConocidos();
 
   return (
     <section>
@@ -87,6 +95,7 @@ export default async function HorariosMisa({ searchParams }: { searchParams: Pro
         </p>
       )}
       {error && <p role="alert" className="aviso-error">No se pudo leer la tabla: {error.message}</p>}
+      <datalist id="grupos-conocidos">{grupos.map((g) => <option key={g} value={g} />)}</datalist>
       <div className="horarios-layout">
         <nav className="dias-semana" aria-label="Elige un día de la semana">
           <p className="paso">1. Elige el día</p>

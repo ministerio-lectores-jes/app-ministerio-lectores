@@ -19,7 +19,7 @@ export async function guardarDisponibilidad(form: FormData) {
 
   const [anio, mes] = periodo.mes.split("-").map(Number);
   const { desde, hasta } = rangoDelMes(anio, mes);
-  const { data: todas } = await db.from("misa").select("id, horario_id, inicia_en, celebracion:celebracion_id ( tipo )")
+  const { data: todas } = await db.from("misa").select("id, horario_id, inicia_en, grupo, celebracion:celebracion_id ( tipo )")
     .gte("inicia_en", desde.toISOString()).lt("inicia_en", hasta.toISOString()).eq("cancelada", false);
   const misas = ((todas ?? []) as unknown as ({ id: string } & MisaAsignable)[]).filter((m) => pideDisponibilidad(persona, m));
   const ids = misas.map((m) => m.id);

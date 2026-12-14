@@ -133,3 +133,64 @@ describe("vista por día", () => {
     expect(siguientePendiente(new Map([["2027-01-03", 0]]), null)).toBeNull();
   });
 });
+
+import { vecesPorLector } from "../src/lib/calendario";
+
+describe("vecesPorLector", () => {
+  const misa = (cancelada: boolean, ...apodos: (string | null)[]) => ({
+    inicia_en: "2026-12-06T15:00:00Z", lugar: "Templo", cancelada, celebracion: null,
+    puestos: apodos.map((apodo, i) => ({ orden: i + 1, nombre: `L${i + 1}`, apodo })),
+  });
+  it("cuenta por persona, de más a menos, sin misas canceladas ni puestos vacíos", () => {
+    expect(vecesPorLector([misa(false, "Mary", "Juanito"), misa(false, "Mary", null), misa(true, "Juanito", "Ana")]))
+      .toEqual([["Mary", 2], ["Juanito", 1]]);
+  });
+});
+
+import { esDomingoOFiesta, nombreCortoPuesto } from "../src/lib/calendario";
+
+describe("esDomingoOFiesta", () => {
+  const z = "America/Ciudad_Juarez";
+  it("incluye domingos, sábado vespertino y celebraciones especiales", () => {
+    expect(esDomingoOFiesta({ inicia_en: "2026-12-06T19:00:00Z", celebracion: { tipo: "domingo" } }, z)).toBe(true);
+    expect(esDomingoOFiesta({ inicia_en: "2026-12-06T01:00:00Z", celebracion: { tipo: "entre_semana" } }, z)).toBe(true); // sáb 5, 6 pm
+    expect(esDomingoOFiesta({ inicia_en: "2026-12-12T15:00:00Z", celebracion: { tipo: "especial" } }, z)).toBe(true);
+  });
+  it("deja fuera entre semana y el sábado por la mañana", () => {
+    expect(esDomingoOFiesta({ inicia_en: "2026-12-09T15:00:00Z", celebracion: { tipo: "entre_semana" } }, z)).toBe(false);
+    expect(esDomingoOFiesta({ inicia_en: "2026-12-19T15:00:00Z", celebracion: { tipo: "entre_semana" } }, z)).toBe(false);
+  });
+});
+
+describe("nombreCortoPuesto", () => {
+  it("abrevia los nombres de siempre", () => {
+    expect(["Primera lectura", "Salmo responsorial", "Segunda lectura", "Lectura 4"].map((n, i) => nombreCortoPuesto(n, i + 1)))
+      .toEqual(["1a", "Salmo", "2a", "Lectura 4"]);
+  });
+});
+
+import { leerGrupo } from "../src/lib/horarios";
+
+describe("misas a cargo de otro grupo", () => {
+  const misa = { horario_id: "h1", inicia_en: "2026-12-06T21:00:00Z", celebracion: { tipo: "domingo" }, grupo: "Pastoral Juvenil" };
+  const lector = { id: "p1", tipo: "lector_integrante", misa_fija_horario_id: null, lee_entre_semana: false };
+  const fijo = { id: "p2", tipo: "lector_misa_fija", misa_fija_horario_id: "h1", lee_entre_semana: false };
+
+  it("no se le ofrecen a nadie del ministerio, ni siquiera al lector de misa fija", () => {
+    expect(puedeOfrecerse(lector, misa)).toBe(false);
+    expect(puedeOfrecerse(fijo, misa)).toBe(false);
+    expect(asignacionesMisaFija([{ ...misa, id: "m1", lectores_requeridos: 3, cancelada: false, puestos: [] }], [fijo])).toEqual([]);
+  });
+  it("no cuentan como faltantes", () => {
+    expect(faltanEnMisa({ cancelada: false, grupo: "Pastoral Juvenil", lectores_requeridos: 3, puestos: [] })).toBe(0);
+  });
+  it("en el texto para WhatsApp aparece el grupo en lugar de los puestos", () => {
+    const t = textoCalendario("diciembre 2026", [{ inicia_en: misa.inicia_en, lugar: "Templo", cancelada: false, celebracion: null, grupo: "Pastoral Juvenil", puestos: [] }]);
+    expect(t).toContain("• Lecturas: Pastoral Juvenil");
+  });
+  it("leerGrupo limpia espacios y vacío es null", () => {
+    expect(leerGrupo("  Pastoral   Juvenil ")).toBe("Pastoral Juvenil");
+    expect(leerGrupo("   ")).toBeNull();
+    expect(leerGrupo(null)).toBeNull();
+  });
+});
