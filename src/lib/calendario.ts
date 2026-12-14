@@ -1,5 +1,5 @@
 import { esDomingo, fechaLocal, horaMisa, nombreDia, agruparPorDia } from "./disponibilidad";
-import { ZONA_PARROQUIA } from "./zona-horaria";
+import { ZONA_PARROQUIA, partesLocales } from "./zona-horaria";
 
 /** Tipos de integrante que se pueden asignar a una misa. */
 export const TIPOS_ASIGNABLES = ["lector_integrante", "lector_apoyo", "lector_misa_fija"] as const;
@@ -170,4 +170,32 @@ export function vecesPorLector(misas: MisaParaTexto[]): [string, number][] {
     for (const p of m.puestos) if (p.apodo) veces.set(p.apodo, (veces.get(p.apodo) ?? 0) + 1);
   }
   return [...veces.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"));
+}
+
+/** Hora local desde la que una misa de sábado cuenta como misa anticipada del domingo. */
+export const HORA_MISA_ANTICIPADA = 17;
+
+/**
+ * ¿Va en el reporte de "domingos y fiestas"? Misas del domingo, la misa vespertina
+ * del sábado (anticipada) y las de celebraciones especiales o solemnidades.
+ */
+export function esDomingoOFiesta(
+  m: { inicia_en: string; celebracion: { tipo?: string | null } | null },
+  zona: string = ZONA_PARROQUIA,
+): boolean {
+  if (m.celebracion?.tipo === "especial" || m.celebracion?.tipo === "solemnidad") return true;
+  const fecha = fechaLocal(m.inicia_en, zona);
+  if (esDomingo(fecha)) return true;
+  const [a, mes, d] = fecha.split("-").map(Number);
+  const esSabado = new Date(Date.UTC(a, mes - 1, d)).getUTCDay() === 6;
+  return esSabado && partesLocales(new Date(m.inicia_en), zona).hora >= HORA_MISA_ANTICIPADA;
+}
+
+/** Nombre corto del puesto para las columnas del reporte ("1a", "Salmo", "2a"…). */
+export function nombreCortoPuesto(nombre: string, orden: number): string {
+  const n = nombre.toLowerCase();
+  if (n.startsWith("primera")) return "1a";
+  if (n.startsWith("salmo")) return "Salmo";
+  if (n.startsWith("segunda")) return "2a";
+  return nombre.length <= 14 ? nombre : `Lectura ${orden}`;
 }

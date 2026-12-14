@@ -1,7 +1,7 @@
-import { NOMBRE_COLOR, resumenCitas } from "@/lib/lecturas";
+import { NOMBRE_COLOR } from "@/lib/lecturas";
 import { supabaseServidor } from "@/lib/supabase";
 import { agruparPorDia, claveMes, horaMisa, leerMes, mesSiguiente, nombreDia, nombreMes, rangoDelMes } from "@/lib/disponibilidad";
-import { faltanEnMisa, nombresPuesto, vecesPorLector, type MisaParaTexto } from "@/lib/calendario";
+import { esDomingoOFiesta, faltanEnMisa, nombreCortoPuesto, nombresPuesto, vecesPorLector, type MisaParaTexto } from "@/lib/calendario";
 import { unaAsignacion } from "@/lib/asignaciones-db";
 import { nombreParaSaludo } from "@/lib/integrantes";
 import { BotonImprimir } from "./imprimir";
@@ -12,35 +12,43 @@ type Asig = { persona_id: string; estado: string };
 
 interface Misa {
   id: string; inicia_en: string; lugar: string; lectores_requeridos: number; cancelada: boolean;
-  celebracion: { nombre: string } | null;
+  celebracion: { nombre: string; tipo: string } | null;
   puesto: { orden: number; nombre: string; asignacion: Asig | Asig[] | null }[];
 }
 
-/** Reporte del mes para imprimir o guardar en PDF: celebraciones, misas y lectores. */
-export default async function ReporteMes({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
+type MisaReporte = MisaParaTexto & { id: string; lectores_requeridos: number; faltan: number };
+
+const FILTROS = {
+  domingos: "Domingos y fiestas",
+  todas: "Todas las misas",
+} as const;
+
+/** Rol de lecturas del mes para imprimir (sacristía) o guardar en PDF. */
+export default async function ReporteMes({ searchParams }: { searchParams: Promise<{ mes?: string; ver?: string }> }) {
   const params = await searchParams;
   const { anio, mes } = leerMes(params.mes) ?? mesSiguiente();
+  const ver: keyof typeof FILTROS = params.ver === "todas" ? "todas" : "domingos";
   const clave = claveMes(anio, mes);
   const siguiente = claveMes(mes === 12 ? anio + 1 : anio, mes === 12 ? 1 : mes + 1);
   const titulo = nombreMes(anio, mes);
   const { desde, hasta } = rangoDelMes(anio, mes);
   const db = supabaseServidor();
 
-  const [{ data: misasData, error }, { data: personas }, { data: dias }, { data: lecturas }] = await Promise.all([
+  const [{ data: misasData, error }, { data: personas }, { data: dias }] = await Promise.all([
     db.from("misa")
       .select(`id, inicia_en, lugar, lectores_requeridos, cancelada,
-        celebracion:celebracion_id ( nombre ),
+        celebracion:celebracion_id ( nombre, tipo ),
         puesto ( orden, nombre, asignacion ( persona_id, estado ) )`)
       .gte("inicia_en", desde.toISOString()).lt("inicia_en", hasta.toISOString()).order("inicia_en"),
     db.from("persona").select("id, nombre, apodo"),
     db.from("dia_liturgico").select("fecha, nombre, color").gte("fecha", clave + "-01").lt("fecha", siguiente + "-01"),
-    db.from("lectura_dia").select("fecha, misa, orden, cita").gte("fecha", clave + "-01").lt("fecha", siguiente + "-01"),
   ]);
-  const misas = ((misasData ?? []) as unknown as Misa[]).filter((m) => !m.cancelada);
+  const todas = ((misasData ?? []) as unknown as Misa[]).filter((m) => !m.cancelada);
+  const misas = ver === "todas" ? todas : todas.filter((m) => esDomingoOFiesta(m));
   const apodo = new Map((personas ?? []).map((p) => [p.id, nombreParaSaludo(p)]));
   const diaLit = new Map((dias ?? []).map((d) => [d.fecha, d]));
 
-  const conNombres: (MisaParaTexto & { id: string; lectores_requeridos: number; faltan: number })[] = misas.map((m) => {
+  const conNombres: MisaReporte[] = misas.map((m) => {
     const puestos = nombresPuesto(m.lectores_requeridos).map((propuesto, i) => {
       const p = m.puesto.find((x) => x.orden === i + 1);
       const a = p ? unaAsignacion(p.asignacion) : null;
@@ -49,9 +57,20 @@ export default async function ReporteMes({ searchParams }: { searchParams: Promi
     });
     return { ...m, puestos, faltan: faltanEnMisa({ ...m, puestos: puestos.map((p) => ({ orden: p.orden, persona_id: p.apodo })) }) };
   });
+  const columnas = Math.max(0, ...conNombres.map((m) => m.lectores_requeridos));
+  // Encabezado de cada columna: el nombre más común en ese lugar (1a, Salmo, 2a…).
+  const encabezados = Array.from({ length: columnas }, (_, i) => {
+    const conteo = new Map<string, number>();
+    for (const m of conNombres) {
+      const p = m.puestos[i];
+      if (p) conteo.set(nombreCortoPuesto(p.nombre, i + 1), (conteo.get(nombreCortoPuesto(p.nombre, i + 1)) ?? 0) + 1);
+    }
+    return [...conteo.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? `Lectura ${i + 1}`;
+  });
   const veces = vecesPorLector(conNombres);
   const totalPuestos = conNombres.reduce((s, m) => s + m.lectores_requeridos, 0);
   const faltan = conNombres.reduce((s, m) => s + m.faltan, 0);
+  const enlace = (v: string) => `/admin/calendario/reporte?mes=${clave}&ver=${v}`;
 
   return (
     <section className="reporte">
@@ -59,53 +78,80 @@ export default async function ReporteMes({ searchParams }: { searchParams: Promi
         <a href={`/admin/calendario?mes=${clave}`}>← Volver al calendario</a>
         <BotonImprimir />
       </div>
-      <p className="no-imprimir"><small>En el celular o la computadora, elige “Guardar como PDF” en la ventana de impresión.</small></p>
+      <div className="filtro-reporte no-imprimir" role="group" aria-label="Qué misas mostrar">
+        {(Object.keys(FILTROS) as (keyof typeof FILTROS)[]).map((k) => (
+          <a key={k} href={enlace(k)} className={k === ver ? "elegido" : undefined} aria-current={k === ver ? "true" : undefined}>
+            {FILTROS[k]}
+          </a>
+        ))}
+      </div>
+      <p className="no-imprimir"><small>
+        “Domingos y fiestas” trae las misas del domingo, la del sábado por la tarde y las celebraciones especiales.
+        Para el PDF, elige “Guardar como PDF” en la ventana de impresión.
+      </small></p>
 
       <header className="reporte-encabezado">
-        <h1>Calendario de lectores · {titulo.charAt(0).toUpperCase() + titulo.slice(1)}</h1>
-        <p>Ministerio de Lectores · Parroquia Jesús El Salvador</p>
-        <p>{conNombres.length} misas · {totalPuestos - faltan} de {totalPuestos} lecturas asignadas{faltan ? ` · faltan ${faltan}` : ""}</p>
+        <h1>Rol de lecturas · {titulo.charAt(0).toUpperCase() + titulo.slice(1)}</h1>
+        <p>Ministerio de Lectores · Parroquia Jesús El Salvador · {FILTROS[ver]}</p>
+        <p className="no-imprimir">{conNombres.length} misas · {totalPuestos - faltan} de {totalPuestos} lecturas asignadas{faltan ? ` · faltan ${faltan}` : ""}</p>
       </header>
 
       {error && <p role="alert" className="aviso-error">No se pudo leer el calendario: {error.message}</p>}
-      {!error && conNombres.length === 0 && <p>Todavía no hay misas en {titulo}.</p>}
+      {!error && conNombres.length === 0 && <p>No hay misas para mostrar en {titulo}.</p>}
 
       {conNombres.length > 0 && (
-        <table className="tabla-reporte">
-          <thead>
-            <tr><th>Día</th><th>Misa</th><th>Lectores</th></tr>
-          </thead>
-          <tbody>
+        <div className="tabla-scroll">
+          <table className="rol-lecturas">
+            <thead>
+              <tr>
+                <th>Día</th><th>Hora</th>
+                {encabezados.map((e, i) => <th key={i} className="col-lector">{e}</th>)}
+              </tr>
+            </thead>
             {agruparPorDia(conNombres).map(([fecha, delDia]) => {
               const d = diaLit.get(fecha);
               const especial = delDia.map((m) => m.celebracion?.nombre).find((n) => n && n !== nombreDia(fecha));
-              const citas = resumenCitas((lecturas ?? []).filter((l) => l.fecha === fecha));
-              return delDia.map((m, i) => (
-                <tr key={m.id} className={i === 0 ? "inicio-dia" : undefined}>
-                  {i === 0 && (
-                    <td rowSpan={delDia.length} className="celda-dia">
-                      <strong>{nombreDia(fecha)}</strong>
-                      {(especial || d?.nombre) && <div>{especial ?? d?.nombre}</div>}
-                      {d?.color && <div><small>Color litúrgico: {NOMBRE_COLOR[d.color] ?? d.color}</small></div>}
-                      {citas && <div><small>Lecturas: {citas}</small></div>}
-                    </td>
-                  )}
-                  <td>{horaMisa(m.inicia_en)}<div><small>{m.lugar}</small></div></td>
-                  <td>
-                    {m.puestos.map((p) => (
-                      <div key={p.orden}>{p.nombre}: {p.apodo ?? <em>por asignar</em>}</div>
-                    ))}
-                  </td>
-                </tr>
-              ));
+              const [semana, numero] = nombreDia(fecha).split(" ");
+              const lugares = new Set(delDia.map((m) => m.lugar));
+              return (
+                <tbody key={fecha} className={`dia-rol${semana === "Domingo" ? " domingo" : ""}`}>
+                  {delDia.map((m, i) => (
+                    <tr key={m.id}>
+                      {i === 0 && (
+                        <th scope="rowgroup" rowSpan={delDia.length} className="celda-dia">
+                          <span className="dia-nombre">{semana.toUpperCase()} {numero}</span>
+                          {(especial ?? d?.nombre) && <span className="dia-celebracion">{especial ?? d?.nombre}</span>}
+                          {d?.color && <span className="dia-color">Color: {NOMBRE_COLOR[d.color] ?? d.color}</span>}
+                        </th>
+                      )}
+                      <td className="celda-hora">
+                        {horaMisa(m.inicia_en)}
+                        {lugares.size > 1 && <small>{m.lugar}</small>}
+                      </td>
+                      {encabezados.map((_, j) => {
+                        const p = m.puestos[j];
+                        if (!p) return <td key={j} className="celda-lector vacia" />;
+                        const otroNombre = nombreCortoPuesto(p.nombre, j + 1) !== encabezados[j];
+                        return (
+                          <td key={j} className={`celda-lector${p.apodo ? "" : " por-asignar"}`}>
+                            {otroNombre && <small>{p.nombre}</small>}
+                            {p.apodo ?? "por asignar"}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              );
             })}
-          </tbody>
-        </table>
+          </table>
+        </div>
       )}
 
       {veces.length > 0 && (
-        <>
+        <div className="no-imprimir">
           <h2>Lecturas por persona</h2>
+          <p><small>Solo en pantalla; no sale en la hoja impresa.</small></p>
           <table className="tabla-reporte resumen">
             <tbody>
               {veces.map(([nombre, n]) => (
@@ -113,7 +159,7 @@ export default async function ReporteMes({ searchParams }: { searchParams: Promi
               ))}
             </tbody>
           </table>
-        </>
+        </div>
       )}
     </section>
   );

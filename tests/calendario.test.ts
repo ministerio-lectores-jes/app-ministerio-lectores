@@ -146,3 +146,25 @@ describe("vecesPorLector", () => {
       .toEqual([["Mary", 2], ["Juanito", 1]]);
   });
 });
+
+import { esDomingoOFiesta, nombreCortoPuesto } from "../src/lib/calendario";
+
+describe("esDomingoOFiesta", () => {
+  const z = "America/Ciudad_Juarez";
+  it("incluye domingos, sábado vespertino y celebraciones especiales", () => {
+    expect(esDomingoOFiesta({ inicia_en: "2026-12-06T19:00:00Z", celebracion: { tipo: "domingo" } }, z)).toBe(true);
+    expect(esDomingoOFiesta({ inicia_en: "2026-12-06T01:00:00Z", celebracion: { tipo: "entre_semana" } }, z)).toBe(true); // sáb 5, 6 pm
+    expect(esDomingoOFiesta({ inicia_en: "2026-12-12T15:00:00Z", celebracion: { tipo: "especial" } }, z)).toBe(true);
+  });
+  it("deja fuera entre semana y el sábado por la mañana", () => {
+    expect(esDomingoOFiesta({ inicia_en: "2026-12-09T15:00:00Z", celebracion: { tipo: "entre_semana" } }, z)).toBe(false);
+    expect(esDomingoOFiesta({ inicia_en: "2026-12-19T15:00:00Z", celebracion: { tipo: "entre_semana" } }, z)).toBe(false);
+  });
+});
+
+describe("nombreCortoPuesto", () => {
+  it("abrevia los nombres de siempre", () => {
+    expect(["Primera lectura", "Salmo responsorial", "Segunda lectura", "Lectura 4"].map((n, i) => nombreCortoPuesto(n, i + 1)))
+      .toEqual(["1a", "Salmo", "2a", "Lectura 4"]);
+  });
+});

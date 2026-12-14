@@ -216,24 +216,42 @@ html { scroll-padding-top: calc(var(--alto-barra, 64px) + 3.5rem); }
 .dia-blanco .barra nav a:hover, .dia-blanco .barra nav a:focus-visible { background: #f4f4f5; }
 .dia-blanco .barra nav a[aria-current="page"] { background: #3f3f46; border-color: #3f3f46; color: #fff; }
 
-/* Reporte del mes (imprimir o guardar en PDF) */
+/* Reporte del mes: rol de lecturas (imprimir o guardar en PDF) */
 a.boton.secundario { background: transparent; color: var(--morado); border: 1px solid var(--morado); }
 a.boton.ancho-completo { display: block; text-align: center; box-sizing: border-box; }
 .reporte .fila { justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
 .reporte button.grande { display: inline-flex; align-items: center; gap: .5rem; }
+.filtro-reporte { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0 .3rem; }
+.filtro-reporte a { padding: .55rem 1rem; border: 1.5px solid var(--morado); border-radius: 999px; text-decoration: none; color: var(--morado); background: #fff; font-weight: 600; }
+.filtro-reporte a.elegido { background: var(--morado); color: #fff; }
+.dia-blanco .filtro-reporte a.elegido { background: #3f3f46; border-color: #3f3f46; }
 .reporte-encabezado { border-bottom: 2px solid var(--morado); margin-bottom: 1rem; }
 .reporte-encabezado h1 { margin-bottom: .2rem; }
 .reporte-encabezado p { margin: .2rem 0; }
-.tabla-reporte { font-size: .95rem; }
-.tabla-reporte td { vertical-align: top; }
-.tabla-reporte tr.inicio-dia td { border-top: 1.5px solid #9ca3af; }
-.tabla-reporte .celda-dia { width: 38%; }
+.rol-lecturas { background: #fff; color: #111; border: 1.5px solid #555; }
+.rol-lecturas th, .rol-lecturas td { border: 1px solid #9ca3af; padding: .4rem .5rem; vertical-align: middle; }
+.rol-lecturas thead th { background: #f3f4f6; text-align: center; font-size: .95rem; }
+.rol-lecturas tbody.dia-rol { border-top: 3px solid #555; }
+.rol-lecturas .celda-dia { background: #f7f3ea; text-align: left; width: 26%; }
+.rol-lecturas .domingo .celda-dia { background: #efe6cf; }
+.rol-lecturas .dia-nombre { display: block; font-size: 1.05rem; font-weight: 800; letter-spacing: .02em; }
+.rol-lecturas .dia-celebracion { display: block; font-size: .85rem; font-weight: 500; }
+.rol-lecturas .dia-color { display: block; font-size: .75rem; font-weight: 400; opacity: .75; }
+.rol-lecturas .celda-hora { white-space: nowrap; font-weight: 700; text-align: center; width: 1%; }
+.rol-lecturas .celda-hora small { display: block; font-weight: 400; }
+.rol-lecturas .celda-lector { text-align: center; font-weight: 700; font-size: 1.05rem; }
+.rol-lecturas .celda-lector small { display: block; font-weight: 400; font-size: .7rem; opacity: .75; }
+.rol-lecturas .por-asignar { font-weight: 400; font-style: italic; color: #b45309; }
+.rol-lecturas .vacia { background: #f3f4f6; }
 .tabla-reporte.resumen { max-width: 28rem; }
 @media print {
-  @page { size: letter; margin: 1.3cm; }
+  @page { size: letter; margin: 1.2cm; }
   .barra, .sesion, .aviso-misal, .aviso-cambio-horario, .no-imprimir { display: none !important; }
   body { background: #fff !important; background-image: none !important; color: #111 !important; }
   main { padding: 0 !important; max-width: none !important; }
-  .tabla-reporte { font-size: 10.5pt; }
-  .tabla-reporte tr { break-inside: avoid; }
+  .tabla-scroll { overflow: visible !important; }
+  .rol-lecturas { font-size: 10.5pt; }
+  .rol-lecturas tbody { break-inside: avoid; }
+  .rol-lecturas .celda-dia, .rol-lecturas thead th, .rol-lecturas .vacia { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .creditos { font-size: 8pt; }
 }
