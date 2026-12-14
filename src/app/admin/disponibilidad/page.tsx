@@ -63,7 +63,7 @@ export default async function DisponibilidadAdmin({ searchParams }: { searchPara
   const { desde, hasta } = rangoDelMes(anio, mes);
   const [{ data: misasData }, { data: lectoresData }, { data: respuestas }] = await Promise.all([
     db.from("misa")
-      .select("id, inicia_en, lugar, lectores_requeridos, cancelada, celebracion:celebracion_id ( fecha, nombre )")
+      .select("id, inicia_en, lugar, lectores_requeridos, cancelada, grupo, celebracion:celebracion_id ( fecha, nombre )")
       .gte("inicia_en", desde.toISOString()).lt("inicia_en", hasta.toISOString()).order("inicia_en"),
     db.from("persona")
       .select("id, nombre, apodo, celular, tipo, token_acceso, acepta_mensajes")
@@ -177,10 +177,12 @@ export default async function DisponibilidadAdmin({ searchParams }: { searchPara
                 </label>
                 <label className="fila"><input type="checkbox" name="cancelada" defaultChecked={m.cancelada} /> Cancelada</label>
                 <button type="submit" className="secundario">Guardar</button>
-                <span className={falta ? "error-campo" : undefined}>
+                {m.grupo ? (
+                  <span>Lecturas a cargo de <strong>{m.grupo}</strong> (se cambia en Calendario)</span>
+                ) : <span className={falta ? "error-campo" : undefined}>
                   Disponibles ese día: {pueden.length} (necesita {m.lectores_requeridos})
                   {pueden.length > 0 && `: ${pueden.map((id) => apodos.get(id) ?? "?").join(", ")}`}
-                </span>
+                </span>}
               </form>
             );
           })}

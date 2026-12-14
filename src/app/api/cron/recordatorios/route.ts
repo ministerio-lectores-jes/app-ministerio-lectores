@@ -27,7 +27,7 @@ export async function GET(req: Request) {
        asignacion:asignacion_id (
          id, estado,
          persona:persona_id ( nombre, apodo, celular, acepta_mensajes ),
-         puesto:puesto_id ( nombre, misa:misa_id ( inicia_en, lugar, cancelada ) )
+         puesto:puesto_id ( nombre, misa:misa_id ( inicia_en, lugar, cancelada, grupo ) )
        )`,
     )
     .eq("estado", "pendiente")
@@ -46,7 +46,7 @@ export async function GET(req: Request) {
     const iniciaEn = new Date(misa?.inicia_en);
 
     const accion =
-      !a || a.estado === "cancelada" || misa?.cancelada || !persona?.acepta_mensajes
+      !a || a.estado === "cancelada" || misa?.cancelada || misa?.grupo || !persona?.acepta_mensajes
         ? "omitir"
         : accionPendiente(new Date(r.programado_para), iniciaEn, ahora);
 

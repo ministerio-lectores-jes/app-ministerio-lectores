@@ -42,7 +42,7 @@ export default async function Disponibilidad({
   const [anio, mes] = periodo.mes.split("-").map(Number);
   const { desde, hasta } = rangoDelMes(anio, mes);
   const { data: misasData } = await db.from("misa")
-    .select("id, horario_id, inicia_en, lugar, lectores_requeridos, cancelada, celebracion:celebracion_id ( fecha, nombre, tipo )")
+    .select("id, horario_id, inicia_en, lugar, lectores_requeridos, cancelada, grupo, celebracion:celebracion_id ( fecha, nombre, tipo )")
     .gte("inicia_en", desde.toISOString()).lt("inicia_en", hasta.toISOString())
     .eq("cancelada", false).order("inicia_en");
   // Al lector de misa fija solo se le preguntan los días entre semana.

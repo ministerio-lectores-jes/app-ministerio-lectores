@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 type Asig = { persona_id: string; estado: string };
 
 interface Misa {
-  id: string; inicia_en: string; lugar: string; lectores_requeridos: number; cancelada: boolean;
+  id: string; inicia_en: string; lugar: string; lectores_requeridos: number; cancelada: boolean; grupo: string | null;
   celebracion: { nombre: string; tipo: string } | null;
   puesto: { orden: number; nombre: string; asignacion: Asig | Asig[] | null }[];
 }
@@ -36,7 +36,7 @@ export default async function ReporteMes({ searchParams }: { searchParams: Promi
 
   const [{ data: misasData, error }, { data: personas }, { data: dias }] = await Promise.all([
     db.from("misa")
-      .select(`id, inicia_en, lugar, lectores_requeridos, cancelada,
+      .select(`id, inicia_en, lugar, lectores_requeridos, cancelada, grupo,
         celebracion:celebracion_id ( nombre, tipo ),
         puesto ( orden, nombre, asignacion ( persona_id, estado ) )`)
       .gte("inicia_en", desde.toISOString()).lt("inicia_en", hasta.toISOString()).order("inicia_en"),
@@ -49,7 +49,7 @@ export default async function ReporteMes({ searchParams }: { searchParams: Promi
   const diaLit = new Map((dias ?? []).map((d) => [d.fecha, d]));
 
   const conNombres: MisaReporte[] = misas.map((m) => {
-    const puestos = nombresPuesto(m.lectores_requeridos).map((propuesto, i) => {
+    const puestos = (m.grupo ? [] : nombresPuesto(m.lectores_requeridos)).map((propuesto, i) => {
       const p = m.puesto.find((x) => x.orden === i + 1);
       const a = p ? unaAsignacion(p.asignacion) : null;
       const quien = a && a.estado !== "cancelada" ? apodo.get(a.persona_id) ?? "Persona inactiva" : null;
@@ -57,7 +57,8 @@ export default async function ReporteMes({ searchParams }: { searchParams: Promi
     });
     return { ...m, puestos, faltan: faltanEnMisa({ ...m, puestos: puestos.map((p) => ({ orden: p.orden, persona_id: p.apodo })) }) };
   });
-  const columnas = Math.max(0, ...conNombres.map((m) => m.lectores_requeridos));
+  const conLectores = conNombres.filter((m) => !m.grupo);
+  const columnas = Math.max(conNombres.length ? 1 : 0, ...conLectores.map((m) => m.lectores_requeridos));
   // Encabezado de cada columna: el nombre más común en ese lugar (1a, Salmo, 2a…).
   const encabezados = Array.from({ length: columnas }, (_, i) => {
     const conteo = new Map<string, number>();
@@ -68,7 +69,7 @@ export default async function ReporteMes({ searchParams }: { searchParams: Promi
     return [...conteo.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? `Lectura ${i + 1}`;
   });
   const veces = vecesPorLector(conNombres);
-  const totalPuestos = conNombres.reduce((s, m) => s + m.lectores_requeridos, 0);
+  const totalPuestos = conLectores.reduce((s, m) => s + m.lectores_requeridos, 0);
   const faltan = conNombres.reduce((s, m) => s + m.faltan, 0);
   const enlace = (v: string) => `/admin/calendario/reporte?mes=${clave}&ver=${v}`;
 
@@ -128,7 +129,8 @@ export default async function ReporteMes({ searchParams }: { searchParams: Promi
                         {horaMisa(m.inicia_en)}
                         {lugares.size > 1 && <small>{m.lugar}</small>}
                       </td>
-                      {encabezados.map((_, j) => {
+                      {m.grupo && <td colSpan={columnas} className="celda-grupo">{m.grupo}</td>}
+                      {!m.grupo && encabezados.map((_, j) => {
                         const p = m.puestos[j];
                         if (!p) return <td key={j} className="celda-lector vacia" />;
                         const otroNombre = nombreCortoPuesto(p.nombre, j + 1) !== encabezados[j];

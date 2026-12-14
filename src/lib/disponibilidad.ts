@@ -12,6 +12,7 @@ export interface MisaDelMes {
   lugar: string;
   lectores_requeridos: number;
   cancelada: boolean;
+  grupo?: string | null;
   celebracion: { fecha: string; nombre: string } | null;
 }
 

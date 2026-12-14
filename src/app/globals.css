@@ -255,3 +255,9 @@ a.boton.ancho-completo { display: block; text-align: center; box-sizing: border-
   .rol-lecturas .celda-dia, .rol-lecturas thead th, .rol-lecturas .vacia { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .creditos { font-size: 8pt; }
 }
+.rol-lecturas .celda-grupo { text-align: center; font-weight: 700; font-size: 1.05rem; letter-spacing: .03em; background: #fafafa; }
+.misa-grupo label { display: block; margin-top: .5rem; }
+.otro-grupo { margin-top: .6rem; }
+.otro-grupo summary { cursor: pointer; color: var(--morado); }
+.dia-blanco .otro-grupo summary { color: #3f3f46; }
+.otro-grupo label { display: block; margin-top: .4rem; }

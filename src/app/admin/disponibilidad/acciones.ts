@@ -45,6 +45,7 @@ export async function prepararMes(form: FormData) {
         inicia_en: x.inicia_en.toISOString(),
         lugar: x.lugar,
         lectores_requeridos: lectoresSugeridos(x.fecha, x.lectores_requeridos),
+        grupo: x.grupo,
       })),
       { onConflict: "inicia_en,lugar", ignoreDuplicates: true },
     );

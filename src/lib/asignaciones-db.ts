@@ -73,7 +73,7 @@ export async function llenarMisasFijas(db: SupabaseClient, desde: Date, hasta: D
 
   const horarios = [...new Set(personas.map((p) => p.misa_fija_horario_id as string))];
   const { data: misas, error: e2 } = await db.from("misa")
-    .select("id, horario_id, inicia_en, lectores_requeridos, cancelada, puesto ( id, orden, nombre, asignacion ( id, persona_id ) )")
+    .select("id, horario_id, inicia_en, lectores_requeridos, cancelada, grupo, puesto ( id, orden, nombre, asignacion ( id, persona_id ) )")
     .gte("inicia_en", desde.toISOString()).lt("inicia_en", hasta.toISOString())
     .in("horario_id", horarios);
   if (e2) throw new Error(e2.message);

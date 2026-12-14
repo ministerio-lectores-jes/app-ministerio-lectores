@@ -168,3 +168,29 @@ describe("nombreCortoPuesto", () => {
       .toEqual(["1a", "Salmo", "2a", "Lectura 4"]);
   });
 });
+
+import { leerGrupo } from "../src/lib/horarios";
+
+describe("misas a cargo de otro grupo", () => {
+  const misa = { horario_id: "h1", inicia_en: "2026-12-06T21:00:00Z", celebracion: { tipo: "domingo" }, grupo: "Pastoral Juvenil" };
+  const lector = { id: "p1", tipo: "lector_integrante", misa_fija_horario_id: null, lee_entre_semana: false };
+  const fijo = { id: "p2", tipo: "lector_misa_fija", misa_fija_horario_id: "h1", lee_entre_semana: false };
+
+  it("no se le ofrecen a nadie del ministerio, ni siquiera al lector de misa fija", () => {
+    expect(puedeOfrecerse(lector, misa)).toBe(false);
+    expect(puedeOfrecerse(fijo, misa)).toBe(false);
+    expect(asignacionesMisaFija([{ ...misa, id: "m1", lectores_requeridos: 3, cancelada: false, puestos: [] }], [fijo])).toEqual([]);
+  });
+  it("no cuentan como faltantes", () => {
+    expect(faltanEnMisa({ cancelada: false, grupo: "Pastoral Juvenil", lectores_requeridos: 3, puestos: [] })).toBe(0);
+  });
+  it("en el texto para WhatsApp aparece el grupo en lugar de los puestos", () => {
+    const t = textoCalendario("diciembre 2026", [{ inicia_en: misa.inicia_en, lugar: "Templo", cancelada: false, celebracion: null, grupo: "Pastoral Juvenil", puestos: [] }]);
+    expect(t).toContain("• Lecturas: Pastoral Juvenil");
+  });
+  it("leerGrupo limpia espacios y vacío es null", () => {
+    expect(leerGrupo("  Pastoral   Juvenil ")).toBe("Pastoral Juvenil");
+    expect(leerGrupo("   ")).toBeNull();
+    expect(leerGrupo(null)).toBeNull();
+  });
+});

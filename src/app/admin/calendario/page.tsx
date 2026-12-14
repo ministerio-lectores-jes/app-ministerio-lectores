@@ -12,6 +12,8 @@ import { nombreParaSaludo } from "@/lib/integrantes";
 import { BotonCopiar } from "../disponibilidad/copiar";
 import { asignarMisasFijas, guardarDia } from "./acciones";
 import { PuestosMisa } from "./puestos";
+import { MAX_NOMBRE_GRUPO } from "@/lib/horarios";
+import { gruposConocidos } from "@/lib/grupos";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +31,7 @@ interface Puesto {
 
 interface Misa {
   id: string; horario_id: string | null; inicia_en: string; lugar: string; lectores_requeridos: number; cancelada: boolean;
+  grupo: string | null;
   celebracion: { fecha: string; nombre: string; tipo: string } | null;
   puesto: Puesto[];
 }
@@ -45,7 +48,7 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
 
   const [{ data: misasData, error }, { data: personasData }] = await Promise.all([
     db.from("misa")
-      .select(`id, horario_id, inicia_en, lugar, lectores_requeridos, cancelada,
+      .select(`id, horario_id, inicia_en, lugar, lectores_requeridos, cancelada, grupo,
         celebracion:celebracion_id ( fecha, nombre, tipo ),
         puesto ( id, orden, nombre, asignacion ( id, persona_id, estado ) )`)
       .gte("inicia_en", desde.toISOString()).lt("inicia_en", hasta.toISOString()).order("inicia_en"),
@@ -58,6 +61,7 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
     .gte("fecha", claveMes(anio, mes) + "-01").lt("fecha", siguiente + "-01");
   const citasDe = (fecha: string) => resumenCitas((lecturasMes ?? []).filter((l) => l.fecha === fecha));
   const personas = (personasData ?? []) as Persona[];
+  const grupos = await gruposConocidos();
   const { data: disp } = misas.length
     ? await db.from("disponibilidad").select("persona_id, misa_id").eq("puede", true).in("misa_id", misas.map((m) => m.id))
     : { data: [] as { persona_id: string; misa_id: string }[] };
@@ -79,8 +83,9 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
   const etiqueta = (p: Persona) => `${nombreParaSaludo(p)} (${vecesEnMes.get(p.id) ?? 0})`;
 
   const activas = misas.filter((m) => !m.cancelada);
-  const totalPuestos = activas.reduce((s, m) => s + m.lectores_requeridos, 0);
-  const cubiertos = activas.reduce((s, m) => s + m.puesto.filter((p) => p.orden <= m.lectores_requeridos && unaAsignacion(p.asignacion)).length, 0);
+  const conLectores = activas.filter((m) => !m.grupo);
+  const totalPuestos = conLectores.reduce((s, m) => s + m.lectores_requeridos, 0);
+  const cubiertos = conLectores.reduce((s, m) => s + m.puesto.filter((p) => p.orden <= m.lectores_requeridos && unaAsignacion(p.asignacion)).length, 0);
   const texto = textoCalendario(titulo, activas.map((m) => {
     const nombres = nombresPuesto(m.lectores_requeridos);
     return {
@@ -114,6 +119,19 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
   const tarjetaMisa = (m: Misa) => {
     if (m.cancelada) {
       return <p key={m.id} className="inactivo"><strong>{horaMisa(m.inicia_en)}</strong> · {m.lugar} · Cancelada</p>;
+    }
+    if (m.grupo) {
+      return (
+        <div key={m.id} className="tarjeta-horario misa-grupo">
+          <input type="hidden" name="misa" value={m.id} />
+          <strong>{horaMisa(m.inicia_en)} · {m.lugar}</strong>
+          <label>
+            Las lecturas las cubre
+            <input name={`${m.id}:grupo`} list="grupos-conocidos" maxLength={MAX_NOMBRE_GRUPO} defaultValue={m.grupo} />
+            <small>Borra el nombre y guarda para que esta misa la cubra el ministerio.</small>
+          </label>
+        </div>
+      );
     }
           const pueden = disponibles.get(m.id) ?? new Set<string>();
           // Lectores de misa fija cuya misa es otra de este mismo día: se pueden elegir, con aviso.
@@ -163,6 +181,14 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
               .map((id) => ({ id, texto: apodo.get(id) ?? "Persona inactiva" })) },
           ]}
         />
+        <details className="otro-grupo">
+          <summary>¿Esta misa la cubre otro grupo?</summary>
+          <label>
+            Nombre del grupo
+            <input name={`${m.id}:grupo`} list="grupos-conocidos" maxLength={MAX_NOMBRE_GRUPO} placeholder="Ej. Pastoral Juvenil" />
+            <small>Solo para este día. Al guardar se quitan los lectores de esta misa.</small>
+          </label>
+        </details>
       </div>
     );
   };
@@ -172,6 +198,7 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
   return (
     <section>
       <h1>Calendario y asignaciones</h1>
+      <datalist id="grupos-conocidos">{grupos.map((g) => <option key={g} value={g} />)}</datalist>
       <div className="fila filtros">
         <a href={`/admin/calendario?mes=${anterior}`}>← Mes anterior</a>
         <strong style={{ textTransform: "capitalize" }}>{titulo}</strong>

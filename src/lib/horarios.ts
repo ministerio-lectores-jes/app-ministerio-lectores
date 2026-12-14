@@ -10,6 +10,8 @@ export interface HorarioMisa {
   vigente_desde: string; // YYYY-MM-DD
   vigente_hasta: string | null;
   activo: boolean;
+  /** Grupo que cubre las lecturas de esta misa (Pastoral Juvenil…); null = el ministerio. */
+  grupo?: string | null;
 }
 
 export interface MisaGenerada {
@@ -18,6 +20,7 @@ export interface MisaGenerada {
   inicia_en: Date;
   lugar: string;
   lectores_requeridos: number;
+  grupo: string | null;
 }
 
 const fechaIso = (anio: number, mes: number, dia: number) =>
@@ -53,6 +56,7 @@ export function generarMisasDelMes(
         inicia_en: localAUtc({ anio, mes, dia, hora: hh, minuto: mm }, zona),
         lugar: h.lugar,
         lectores_requeridos: h.lectores_requeridos,
+        grupo: h.grupo ?? null,
       });
     }
   }
@@ -68,4 +72,12 @@ export function nombreHorario(h: Pick<HorarioMisa, "dia_semana" | "hora" | "luga
   const sufijo = hh < 12 ? "a. m." : "p. m.";
   const h12 = hh % 12 === 0 ? 12 : hh % 12;
   return `${DIAS_HORARIO[h.dia_semana]} ${h12}:${String(mm).padStart(2, "0")} ${sufijo} · ${h.lugar}`;
+}
+
+export const MAX_NOMBRE_GRUPO = 60;
+
+/** Limpia el nombre del grupo escrito en un formulario; vacío = la cubre el ministerio. */
+export function leerGrupo(valor: FormDataEntryValue | null | undefined): string | null {
+  const g = (valor?.toString() ?? "").trim().replace(/\s+/g, " ").slice(0, MAX_NOMBRE_GRUPO);
+  return g || null;
 }

@@ -23,6 +23,8 @@ export interface MisaAsignable {
   horario_id: string | null;
   inicia_en: string;
   celebracion: { tipo?: string | null } | null;
+  /** Si otro grupo cubre las lecturas, la misa no se le ofrece a nadie del ministerio. */
+  grupo?: string | null;
 }
 
 /** ¿Es esta la misa fija de la persona? */
@@ -37,6 +39,7 @@ export function esSuMisaFija(p: PersonaAsignable, m: MisaAsignable): boolean {
  *   entre semana que no sean celebraciones especiales. Nunca domingos ni especiales.
  */
 export function puedeOfrecerse(p: PersonaAsignable, m: MisaAsignable, zona: string = ZONA_PARROQUIA): boolean {
+  if (m.grupo) return false;
   if (p.tipo !== "lector_misa_fija") return true;
   if (esSuMisaFija(p, m)) return true;
   if (!p.lee_entre_semana) return false;
@@ -80,6 +83,7 @@ export interface MisaConPuestos {
   lectores_requeridos: number;
   cancelada: boolean;
   celebracion: { tipo?: string | null } | null;
+  grupo?: string | null;
   puestos: { orden: number; persona_id: string | null }[];
 }
 
@@ -93,7 +97,7 @@ export function asignacionesMisaFija(
 ): { misa_id: string; orden: number; persona_id: string }[] {
   const resultado: { misa_id: string; orden: number; persona_id: string }[] = [];
   for (const m of misas) {
-    if (m.cancelada) continue;
+    if (m.cancelada || m.grupo) continue;
     const ocupados = new Map(m.puestos.filter((p) => p.persona_id).map((p) => [p.orden, p.persona_id!]));
     const presentes = new Set(ocupados.values());
     for (const p of personas) {
@@ -114,6 +118,7 @@ export interface MisaParaTexto {
   lugar: string;
   cancelada: boolean;
   celebracion: { nombre?: string | null } | null;
+  grupo?: string | null;
   puestos: { orden: number; nombre: string; apodo: string | null }[];
 }
 
@@ -126,6 +131,10 @@ export function textoCalendario(titulo: string, misas: MisaParaTexto[], zona: st
     lineas.push("", `*${dia}*${especial ? ` · ${especial}` : ""}`);
     for (const m of delDia) {
       lineas.push(`${horaMisa(m.inicia_en, zona)} · ${m.lugar}`);
+      if (m.grupo) {
+        lineas.push(`  • Lecturas: ${m.grupo}`);
+        continue;
+      }
       for (const p of [...m.puestos].sort((a, b) => a.orden - b.orden)) {
         lineas.push(`  • ${p.nombre}: ${p.apodo ?? "(por asignar)"}`);
       }
@@ -136,9 +145,9 @@ export function textoCalendario(titulo: string, misas: MisaParaTexto[], zona: st
 
 /** Cuántos lectores le faltan a una misa (quien dijo "No podré" cuenta como faltante). */
 export function faltanEnMisa(m: {
-  cancelada: boolean; lectores_requeridos: number; puestos: { orden: number; persona_id: string | null; estado?: string | null }[];
+  cancelada: boolean; grupo?: string | null; lectores_requeridos: number; puestos: { orden: number; persona_id: string | null; estado?: string | null }[];
 }): number {
-  if (m.cancelada) return 0;
+  if (m.cancelada || m.grupo) return 0;
   const cubiertos = m.puestos.filter((p) => p.orden <= m.lectores_requeridos && p.persona_id && p.estado !== "cancelada").length;
   return Math.max(m.lectores_requeridos - cubiertos, 0);
 }
@@ -166,7 +175,7 @@ export function siguientePendiente(faltanPorDia: Map<string, number>, actual: st
 export function vecesPorLector(misas: MisaParaTexto[]): [string, number][] {
   const veces = new Map<string, number>();
   for (const m of misas) {
-    if (m.cancelada) continue;
+    if (m.cancelada || m.grupo) continue;
     for (const p of m.puestos) if (p.apodo) veces.set(p.apodo, (veces.get(p.apodo) ?? 0) + 1);
   }
   return [...veces.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"));
