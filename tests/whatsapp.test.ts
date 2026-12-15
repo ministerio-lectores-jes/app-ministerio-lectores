@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { firmaValida, leerPayload, payloadConfirmar } from "@/lib/whatsapp";
+import { firmaValida, leerPayload, paraApi, payloadAyudaSi, payloadConfirmar } from "@/lib/whatsapp";
 
 describe("webhook de WhatsApp", () => {
   it("valida la firma HMAC", () => {
@@ -13,7 +13,14 @@ describe("webhook de WhatsApp", () => {
 
   it("lee los payloads de los botones", () => {
     const id = "11111111-2222-3333-4444-555555555555";
-    expect(leerPayload(payloadConfirmar(id))).toEqual({ accion: "confirmar", asignacionId: id });
+    expect(leerPayload(payloadConfirmar(id))).toEqual({ accion: "confirmar", id });
+    expect(leerPayload(payloadAyudaSi(id))).toEqual({ accion: "ayuda_si", id });
     expect(leerPayload("otra cosa")).toBeNull();
+  });
+});
+
+describe("paraApi", () => {
+  it("deja solo los dígitos", () => {
+    expect(paraApi("+52 656 123 4567")).toBe("526561234567");
   });
 });

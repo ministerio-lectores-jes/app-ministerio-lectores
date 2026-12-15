@@ -9,7 +9,7 @@ individuales por WhatsApp.
 - **Next.js** (App Router, TypeScript) — panel de administración y páginas para lectores.
 - **Supabase** (Postgres) — base de datos. Esquema en `supabase/migrations/`.
 - **WhatsApp Business Cloud API** (oficial de Meta) — mensajes con plantillas aprobadas.
-- **Cron cada 5 minutos** que llama `/api/cron/recordatorios` con `Authorization: Bearer CRON_SECRET`. Se programará con `pg_cron` de Supabase o un servicio externo gratuito.
+- **Cron cada 10 minutos** (pg_cron + pg_net de Supabase) que llama `/api/cron/recordatorios` con `Authorization: Bearer CRON_SECRET`. El secreto vive en Supabase Vault (`cron_secret`), nunca en el repositorio.
 
 ## Reglas de recordatorios
 
@@ -98,7 +98,25 @@ npm test                     # pruebas de recordatorios y horarios
 npm run dev
 ```
 
-## Plantillas de WhatsApp que hay que aprobar en Meta
+## Envío automático por WhatsApp
+
+Plantillas aprobadas en Meta (es_MX), nombres en `src/lib/envio-whatsapp.ts`:
+
+| Plantilla | Cuándo sale |
+|---|---|
+| `recordatorio_lectura_v2` | Recordatorios 24 h y 1 h antes, con «Leerán contigo: …» y botones *Confirmo* / *No podré* |
+| `invitacion_disponibilidad` | Botón «Enviar» del paso 2 de Disponibilidad (botón URL dinámica = token) |
+| `recordatorio_disponibilidad` | Botón «Recordar» y, automático, una vez 4 días antes del cierre a quien no respondió (9 a. m. a 9 p. m.) |
+| `pedir_ayuda_lectura` | Paso 3 de Disponibilidad; botones *Sí puedo* / *No puedo* |
+| `aviso_lectores` | Tablero de avisos |
+
+El webhook (`/api/whatsapp/webhook`) atiende los botones: *Confirmo* confirma, *No podré* deja el
+puesto como «No podrá» y cancela sus recordatorios, *Sí puedo* asigna (ya confirmado) el primer puesto
+libre de la misa. A cada botón se contesta con un texto corto (permitido dentro de las 24 h).
+Solo se envía por la API a quien tiene `acepta_mensajes`; a los demás se les sigue escribiendo
+con `wa.me` desde el celular del administrador.
+
+## Plantillas de WhatsApp (textos originales)
 
 - `recordatorio_lectura` (Utilidad): «Hola {{1}}, te escribimos del Ministerio de Lectores para recordarte que te toca proclamar la *{{2}}* el {{3}} a las {{4}} en {{5}}. Por favor confirma tu asistencia con uno de los botones de abajo. ¡Gracias por tu servicio!» con botones *Confirmo* / *No podré*.
 - `aviso_lectores` (Utilidad): «Hola {{1}}, te compartimos un aviso del Ministerio de Lectores de la parroquia:\n\n*{{2}}*\n{{3}}\n\nSi tienes dudas, comunícate con la coordinación. Dios te bendiga.» ({{3}} llega sin saltos de línea; los renglones se unen con « · »).
