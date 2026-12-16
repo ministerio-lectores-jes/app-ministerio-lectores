@@ -14,7 +14,7 @@ interface PuestoGuardado {
 /** PostgREST puede devolver la asignación (1 a 1) como objeto o como lista. */
 export const unaAsignacion = <T>(a: T | T[] | null | undefined): T | null => (Array.isArray(a) ? a[0] ?? null : a ?? null);
 
-/** Crea la asignación y sus dos recordatorios (15 h y 1 h antes). */
+/** Crea la asignación y sus dos recordatorios (24 h y 1 h antes). */
 async function asignar(db: SupabaseClient, puestoId: string, personaId: string, iniciaEn: string) {
   const { data, error } = await db.from("asignacion")
     .insert({ puesto_id: puestoId, persona_id: personaId }).select("id").single();

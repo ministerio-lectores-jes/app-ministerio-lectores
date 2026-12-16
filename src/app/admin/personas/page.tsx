@@ -2,6 +2,7 @@ import { supabaseServidor } from "@/lib/supabase";
 import {
   TIPOS_INTEGRANTE, mostrarCelular, mostrarCumple, nombreTipo, type Integrante,
 } from "@/lib/integrantes";
+import type { MinisterioApoyo } from "@/lib/ministerios";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,8 @@ export default async function Integrantes({ searchParams }: { searchParams: Prom
 
   const { data, error } = await consulta;
   const lista = (data ?? []) as Integrante[];
+  const { data: minData } = await supabaseServidor().from("ministerio_apoyo").select("*").order("nombre");
+  const ministerios = (minData ?? []) as MinisterioApoyo[];
 
   return (
     <section>
@@ -82,6 +85,37 @@ export default async function Integrantes({ searchParams }: { searchParams: Prom
             ))}
             {lista.length === 0 && !error && (
               <tr><td colSpan={7}>No hay integrantes con estos filtros.</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="fila entre" id="ministerios" style={{ marginTop: "2rem" }}>
+        <h2>Ministerios de apoyo</h2>
+        <a className="boton" href="/admin/personas/ministerios/nuevo">+ Agregar ministerio de apoyo</a>
+      </div>
+      <p className="nota">
+        Grupos que se encargan de todas las lecturas de algunas misas (por ejemplo, Pastoral Juvenil). El grupo decide
+        quiénes leen. Se eligen en Horarios de misa o en Calendario, en &ldquo;¿La cubre otro grupo?&rdquo;.
+      </p>
+      <div className="tabla-scroll">
+        <table className="tabla-tarjetas">
+          <thead>
+            <tr><th>Grupo</th><th>Responsable</th><th>Celular</th><th>WhatsApp</th><th>Estado</th><th></th></tr>
+          </thead>
+          <tbody>
+            {ministerios.map((m) => (
+              <tr key={m.id} className={m.activo ? undefined : "inactivo"}>
+                <td data-etiqueta="Grupo" className="celda-nombre">{m.nombre}</td>
+                <td data-etiqueta="Responsable">{m.responsable ?? "—"}</td>
+                <td data-etiqueta="Celular" className="sin-corte">{m.celular ? mostrarCelular(m.celular) : "—"}</td>
+                <td data-etiqueta="WhatsApp">{m.acepta_mensajes ? "Sí acepta" : "Sin permiso"}</td>
+                <td data-etiqueta="Estado">{m.activo ? "Activo" : "Inactivo"}</td>
+                <td className="celda-accion"><a href={`/admin/personas/ministerios/${m.id}`}>Editar</a></td>
+              </tr>
+            ))}
+            {ministerios.length === 0 && (
+              <tr><td colSpan={6}>Todavía no hay ministerios de apoyo.</td></tr>
             )}
           </tbody>
         </table>

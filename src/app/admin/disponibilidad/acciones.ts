@@ -10,6 +10,9 @@ import { localAUtc } from "@/lib/zona-horaria";
 import { llenarMisasFijas } from "@/lib/asignaciones-db";
 import { rangoDelMes } from "@/lib/disponibilidad";
 import { leerGrupo } from "@/lib/horarios";
+import { type Periodo } from "@/lib/disponibilidad";
+import { whatsappConfigurado } from "@/lib/whatsapp";
+import { enviarInvitacionDisponibilidad, enviarPedirAyuda, lectoresParaDisponibilidad } from "@/lib/envio-whatsapp";
 
 const volver = (mes: string, extra = "") => redirect(`/admin/disponibilidad?mes=${mes}${extra}`);
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
@@ -138,4 +141,76 @@ export async function guardarMisasDelDia(form: FormData) {
   }
   revalidatePath("/admin/disponibilidad");
   volver(mes, `&paso=1&dia=${dia}&guardado=1`);
+}
+
+const UUID = /^[0-9a-f-]{36}$/i;
+
+/**
+ * Envía por la API de WhatsApp la invitación (o el recordatorio, si ya se le había
+ * enviado) a una persona, o a todos los que faltan de responder si no se indica persona.
+ */
+export async function enviarDisponibilidadWhatsApp(form: FormData) {
+  await exigirAdministrador();
+  const mes = form.get("mes")?.toString() ?? "";
+  const periodoId = form.get("periodo")?.toString() ?? "";
+  const personaId = form.get("persona")?.toString() ?? "";
+  if (!UUID.test(periodoId) || !whatsappConfigurado()) volver(mes, "&paso=2");
+
+  const db = supabaseServidor();
+  const [{ data: periodo }, lectores, { data: resp }, { data: inv }] = await Promise.all([
+    db.from("periodo_disponibilidad").select("*").eq("id", periodoId).maybeSingle<Periodo>(),
+    lectoresParaDisponibilidad(db),
+    db.from("respuesta_disponibilidad").select("persona_id").eq("periodo_id", periodoId),
+    db.from("invitacion_disponibilidad").select("persona_id, veces").eq("periodo_id", periodoId),
+  ]);
+  if (!periodo) volver(mes, "&paso=2");
+  const respondieron = new Set((resp ?? []).map((r) => r.persona_id));
+  const veces = new Map((inv ?? []).map((i) => [i.persona_id, i.veces as number]));
+  const destino = lectores.filter((l) =>
+    l.acepta_mensajes && (UUID.test(personaId) ? l.id === personaId : !respondieron.has(l.id)));
+
+  let enviados = 0;
+  let fallidos = 0;
+  for (const l of destino) {
+    try {
+      await enviarInvitacionDisponibilidad(db, l, periodo!, veces.get(l.id) ?? 0);
+      enviados++;
+    } catch (e) {
+      console.error("invitación", l.id, e);
+      fallidos++;
+    }
+  }
+  revalidatePath("/admin/disponibilidad");
+  volver(mes, `&paso=2&enviados=${enviados}&fallidos=${fallidos}`);
+}
+
+/** Pide por la API de WhatsApp que una persona (o varias) cubra una misa a la que le faltan lectores. */
+export async function pedirAyudaWhatsApp(form: FormData) {
+  await exigirAdministrador();
+  const mes = form.get("mes")?.toString() ?? "";
+  const dia = form.get("dia")?.toString() ?? "";
+  const misaId = form.get("misa")?.toString() ?? "";
+  const personas = form.getAll("persona").map(String).filter((id) => UUID.test(id));
+  const extra = `&paso=3${FECHA.test(dia) ? `&dia=${dia}` : ""}`;
+  if (!UUID.test(misaId) || !personas.length || !whatsappConfigurado()) volver(mes, extra);
+
+  const db = supabaseServidor();
+  const [{ data: misa }, { data: gente }] = await Promise.all([
+    db.from("misa").select("id, inicia_en").eq("id", misaId).maybeSingle(),
+    db.from("persona").select("id, nombre, apodo, celular").in("id", personas).eq("activo", true).eq("acepta_mensajes", true),
+  ]);
+  if (!misa) volver(mes, extra);
+
+  let enviados = 0;
+  let fallidos = 0;
+  for (const p of gente ?? []) {
+    try {
+      await enviarPedirAyuda(db, p, misa!);
+      enviados++;
+    } catch (e) {
+      console.error("pedir ayuda", p.id, e);
+      fallidos++;
+    }
+  }
+  volver(mes, `${extra}&enviados=${enviados}&fallidos=${fallidos}`);
 }

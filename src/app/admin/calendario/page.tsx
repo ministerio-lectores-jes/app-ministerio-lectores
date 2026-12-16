@@ -1,7 +1,7 @@
 import { resumenCitas } from "@/lib/lecturas";
 import { supabaseServidor } from "@/lib/supabase";
 import {
-  agruparPorDia, claveMes, horaMisa, leerMes, mesSiguiente, nombreDia, nombreMes, rangoDelMes,
+  agruparPorDia, claveMes, enlaceWhatsApp, fechaLocal, horaMisa, leerMes, mesSiguiente, nombreDia, nombreMes, rangoDelMes,
 } from "@/lib/disponibilidad";
 import {
   TIPOS_ASIGNABLES, celdasDelMes, esSuMisaFija, faltanEnMisa, nombresPuesto, puedeOfrecerse, siguientePendiente,
@@ -14,6 +14,7 @@ import { asignarMisasFijas, guardarDia } from "./acciones";
 import { PuestosMisa } from "./puestos";
 import { MAX_NOMBRE_GRUPO } from "@/lib/horarios";
 import { gruposConocidos } from "@/lib/grupos";
+import { textoAvisoGrupo, type MinisterioApoyo } from "@/lib/ministerios";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +63,8 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
   const citasDe = (fecha: string) => resumenCitas((lecturasMes ?? []).filter((l) => l.fecha === fecha));
   const personas = (personasData ?? []) as Persona[];
   const grupos = await gruposConocidos();
+  const { data: minData } = await db.from("ministerio_apoyo").select("*").eq("activo", true);
+  const ministerios = (minData ?? []) as MinisterioApoyo[];
   const { data: disp } = misas.length
     ? await db.from("disponibilidad").select("persona_id, misa_id").eq("puede", true).in("misa_id", misas.map((m) => m.id))
     : { data: [] as { persona_id: string; misa_id: string }[] };
@@ -86,6 +89,21 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
   const conLectores = activas.filter((m) => !m.grupo);
   const totalPuestos = conLectores.reduce((s, m) => s + m.lectores_requeridos, 0);
   const cubiertos = conLectores.reduce((s, m) => s + m.puesto.filter((p) => p.orden <= m.lectores_requeridos && unaAsignacion(p.asignacion)).length, 0);
+  // Misas del mes a cargo de cada grupo, para avisarle a su responsable.
+  const misasPorGrupo = new Map<string, { dia: string; hora: string }[]>();
+  for (const m of misas) {
+    if (m.cancelada || !m.grupo) continue;
+    const lista = misasPorGrupo.get(m.grupo) ?? [];
+    lista.push({ dia: nombreDia(fechaLocal(m.inicia_en)), hora: horaMisa(m.inicia_en) });
+    misasPorGrupo.set(m.grupo, lista);
+  }
+  const avisosGrupo = [...misasPorGrupo].map(([grupo, lista]) => {
+    const min = ministerios.find((x) => x.nombre === grupo);
+    return {
+      grupo, n: lista.length, responsable: min?.responsable ?? null, id: min?.id ?? null,
+      enlace: min?.celular ? enlaceWhatsApp(min.celular, textoAvisoGrupo(min.responsable, grupo, titulo, lista)) : null,
+    };
+  });
   const texto = textoCalendario(titulo, activas.map((m) => {
     const nombres = nombresPuesto(m.lectores_requeridos);
     return {
@@ -251,6 +269,23 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
             <a className="boton secundario ancho-completo" style={{ marginTop: ".5rem" }} href={`/admin/calendario/reporte?mes=${clave}`}>
               Reporte del mes en PDF
             </a>
+            {avisosGrupo.length > 0 && (
+              <div className="avisar-grupos">
+                <h3>Avisar a los ministerios de apoyo</h3>
+                {avisosGrupo.map((g) => g.enlace ? (
+                  <a key={g.grupo} className="boton secundario ancho-completo" href={g.enlace} target="_blank" rel="noopener noreferrer">
+                    {g.grupo}: {g.n} {g.n === 1 ? "misa" : "misas"} · avisar a {g.responsable ?? "responsable"}
+                  </a>
+                ) : (
+                  <p key={g.grupo} className="nota">
+                    {g.grupo}: {g.n} {g.n === 1 ? "misa" : "misas"}. Para avisarle,{" "}
+                    <a href={g.id ? `/admin/personas/ministerios/${g.id}` : "/admin/personas/ministerios/nuevo"}>
+                      {g.id ? "agrega el celular de su responsable" : "regístralo en Integrantes"}
+                    </a>.
+                  </p>
+                ))}
+              </div>
+            )}
           </aside>
 
           <form action={guardarDia} className="dia-elegido">
@@ -277,7 +312,7 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
                 </button>
               )}
             </div>
-            <small>El número entre paréntesis es cuántas veces lee esa persona en el mes. Al guardar, la app programa sus recordatorios de 15 horas y 1 hora antes.</small>
+            <small>El número entre paréntesis es cuántas veces lee esa persona en el mes. Al guardar, la app programa sus recordatorios de 24 horas y 1 hora antes.</small>
           </form>
         </div>
       )}

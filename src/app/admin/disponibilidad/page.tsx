@@ -10,7 +10,9 @@ import { unaAsignacion } from "@/lib/asignaciones-db";
 import { MAX_NOMBRE_GRUPO } from "@/lib/horarios";
 import { gruposConocidos } from "@/lib/grupos";
 import { mostrarCelular, nombreParaSaludo, nombreTipo } from "@/lib/integrantes";
-import { agregarMisaEspecial, cambiarCierre, guardarMisasDelDia, prepararMes } from "./acciones";
+import { agregarMisaEspecial, cambiarCierre, enviarDisponibilidadWhatsApp, guardarMisasDelDia, pedirAyudaWhatsApp, prepararMes } from "./acciones";
+import { whatsappConfigurado } from "@/lib/whatsapp";
+import { DIAS_RECORDATORIO_DISPONIBILIDAD } from "@/lib/envio-whatsapp";
 import { BotonCopiar } from "./copiar";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +21,7 @@ interface Lector {
   id: string; nombre: string; apodo: string; celular: string; tipo: string; token_acceso: string; acepta_mensajes: boolean;
 }
 
-interface Params { mes?: string; listo?: string; error?: string; paso?: string; dia?: string; guardado?: string }
+interface Params { mes?: string; listo?: string; error?: string; paso?: string; dia?: string; guardado?: string; enviados?: string; fallidos?: string }
 
 type Misa = MisaDelMes & { puesto: { asignacion: { persona_id: string; estado: string } | { persona_id: string; estado: string }[] | null }[] };
 
@@ -109,6 +111,8 @@ export default async function DisponibilidadAdmin({ searchParams }: { searchPara
   const contestaron = lectores.filter((l) => respondio.has(l.id)).length;
   const pendientes = lectores.filter((l) => !respondio.has(l.id));
   const yaRespondieron = lectores.filter((l) => respondio.has(l.id));
+  const api = whatsappConfigurado();
+  const pendientesApi = pendientes.filter((l) => l.acepta_mensajes);
 
   const porDia = new Map(agruparPorDia(misas));
   const faltanPorDia = new Map<string, number>();
@@ -169,6 +173,12 @@ export default async function DisponibilidadAdmin({ searchParams }: { searchPara
       {selectorMes}
 
       {params.listo && <p role="status" className="aviso-ok">Listo: se revisaron {params.listo} misas desde los horarios.</p>}
+      {params.enviados !== undefined && (
+        <p role="status" className={Number(params.fallidos) ? "aviso-error" : "aviso-ok"}>
+          {Number(params.enviados) === 1 ? "Se envió 1 mensaje" : `Se enviaron ${Number(params.enviados) || 0} mensajes`} por WhatsApp.
+          {Number(params.fallidos) > 0 && ` ${params.fallidos} no se pudieron enviar (revisa que el celular esté bien escrito).`}
+        </p>
+      )}
       {params.error === "duplicada" && <p role="alert" className="aviso-error">Ya existe una misa en ese día, hora y lugar.</p>}
 
       <div className="estado-disponibilidad">
@@ -271,10 +281,29 @@ export default async function DisponibilidadAdmin({ searchParams }: { searchPara
           <div className="avance" role="progressbar" aria-valuemin={0} aria-valuemax={lectores.length} aria-valuenow={contestaron}>
             <i style={{ width: `${lectores.length ? Math.round((contestaron / lectores.length) * 100) : 0}%` }} />
           </div>
-          <p className="nota">
-            Toca el botón: se abre tu WhatsApp con el mensaje y su enlace personal ya escritos; solo presionas enviar.
-            {!abierto && " La disponibilidad está cerrada: vuelve a abrirla arriba para que puedan responder."}
-          </p>
+          {api ? (
+            <>
+              <p className="nota">
+                Los mensajes salen solos desde el WhatsApp del ministerio, con el botón «Marcar mis días».
+                {DIAS_RECORDATORIO_DISPONIBILIDAD} días antes del cierre, la app le recuerda una vez a quien no haya respondido.
+                {!abierto && " La disponibilidad está cerrada: vuelve a abrirla arriba para que puedan responder."}
+              </p>
+              {abierto && pendientesApi.length > 0 && (
+                <form action={enviarDisponibilidadWhatsApp}>
+                  <input type="hidden" name="mes" value={clave} />
+                  <input type="hidden" name="periodo" value={periodo.id} />
+                  <button type="submit" className="grande-b">
+                    Enviar por WhatsApp a {pendientesApi.length === 1 ? "1 lector que falta" : `los ${pendientesApi.length} que faltan`}
+                  </button>
+                </form>
+              )}
+            </>
+          ) : (
+            <p className="nota">
+              Toca el botón: se abre tu WhatsApp con el mensaje y su enlace personal ya escritos; solo presionas enviar.
+              {!abierto && " La disponibilidad está cerrada: vuelve a abrirla arriba para que puedan responder."}
+            </p>
+          )}
 
           <h2>Faltan de responder ({pendientes.length})</h2>
           {pendientes.length === 0 && <p className="aviso-ok">¡Todos respondieron! Sigue con el paso 3.</p>}
@@ -288,10 +317,22 @@ export default async function DisponibilidadAdmin({ searchParams }: { searchPara
                   <small>{nombreTipo(l.tipo)} · {inv ? `enviado el ${cuando}${inv.veces > 1 ? ` (${inv.veces} veces)` : ""}` : "aún no se le envía"}</small>
                 </div>
                 <div className="fila">
-                  <a className={`boton grande-b${inv ? " recordar" : ""}`} target="_blank" rel="noreferrer"
-                    href={`/admin/disponibilidad/enviar?persona=${l.id}&periodo=${periodo.id}`} title={mostrarCelular(l.celular)}>
-                    {inv ? "Recordar por WhatsApp" : "Enviar por WhatsApp"}
-                  </a>
+                  {api && l.acepta_mensajes ? (
+                    <form action={enviarDisponibilidadWhatsApp}>
+                      <input type="hidden" name="mes" value={clave} />
+                      <input type="hidden" name="periodo" value={periodo.id} />
+                      <input type="hidden" name="persona" value={l.id} />
+                      <button type="submit" className={`grande-b${inv ? " recordar" : ""}`} title={mostrarCelular(l.celular)} disabled={!abierto}>
+                        {inv ? "Recordar" : "Enviar"}
+                      </button>
+                    </form>
+                  ) : (
+                    <a className={`boton grande-b${inv ? " recordar" : ""}`} target="_blank" rel="noreferrer"
+                      href={`/admin/disponibilidad/enviar?persona=${l.id}&periodo=${periodo.id}`}
+                      title={api ? "No ha aceptado mensajes automáticos: se abre tu WhatsApp" : mostrarCelular(l.celular)}>
+                      {inv ? "Recordar por WhatsApp" : "Enviar por WhatsApp"}{api ? " (desde mi celular)" : ""}
+                    </a>
+                  )}
                   <BotonCopiar texto={`${origen}/disponibilidad/${l.token_acceso}`} etiqueta="Copiar enlace" />
                 </div>
               </div>
@@ -355,18 +396,48 @@ export default async function DisponibilidadAdmin({ searchParams }: { searchPara
                     {faltan > 0 && (
                       <details className="pedir-ayuda">
                         <summary className="boton">Pedir ayuda por WhatsApp</summary>
-                        <p className="nota">Elige a quién escribirle; se abre tu WhatsApp con el mensaje ya escrito.</p>
-                        <ul>
-                          {otros.map((l) => (
-                            <li key={l.id}>
-                              <a target="_blank" rel="noreferrer"
-                                href={enlaceWhatsApp(l.celular, textoPedirAyuda(nombreParaSaludo(l), nombreDia(diaActual), horaMisa(m.inicia_en)))}>
-                                {nombreParaSaludo(l)}
-                              </a>
-                              <small> · {respondio.has(l.id) ? "no marcó este día" : "aún no responde"}</small>
-                            </li>
-                          ))}
-                        </ul>
+                        {api ? (
+                          <form action={pedirAyudaWhatsApp}>
+                            <input type="hidden" name="mes" value={clave} />
+                            <input type="hidden" name="dia" value={diaActual} />
+                            <input type="hidden" name="misa" value={m.id} />
+                            <p className="nota">
+                              Marca a quién pedirle ayuda. Le llega un mensaje con los botones «Sí puedo» y «No puedo»;
+                              el primero que diga que sí queda asignado y confirmado solo.
+                            </p>
+                            <ul>
+                              {otros.map((l) => (
+                                <li key={l.id}>
+                                  {l.acepta_mensajes ? (
+                                    <label className="fila"><input type="checkbox" name="persona" value={l.id} /> {nombreParaSaludo(l)}</label>
+                                  ) : (
+                                    <a target="_blank" rel="noreferrer"
+                                      href={enlaceWhatsApp(l.celular, textoPedirAyuda(nombreParaSaludo(l), nombreDia(diaActual), horaMisa(m.inicia_en)))}>
+                                      {nombreParaSaludo(l)} (desde mi celular)
+                                    </a>
+                                  )}
+                                  <small> · {respondio.has(l.id) ? "no marcó este día" : "aún no responde"}</small>
+                                </li>
+                              ))}
+                            </ul>
+                            <button type="submit">Enviar a los marcados</button>
+                          </form>
+                        ) : (
+                          <>
+                            <p className="nota">Elige a quién escribirle; se abre tu WhatsApp con el mensaje ya escrito.</p>
+                            <ul>
+                              {otros.map((l) => (
+                                <li key={l.id}>
+                                  <a target="_blank" rel="noreferrer"
+                                    href={enlaceWhatsApp(l.celular, textoPedirAyuda(nombreParaSaludo(l), nombreDia(diaActual), horaMisa(m.inicia_en)))}>
+                                    {nombreParaSaludo(l)}
+                                  </a>
+                                  <small> · {respondio.has(l.id) ? "no marcó este día" : "aún no responde"}</small>
+                                </li>
+                              ))}
+                            </ul>
+                          </>
+                        )}
                       </details>
                     )}
                   </div>

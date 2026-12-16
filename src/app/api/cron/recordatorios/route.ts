@@ -1,14 +1,17 @@
 import { NextResponse } from "next/server";
 import { accionPendiente } from "@/lib/recordatorios";
 import { supabaseServidor } from "@/lib/supabase";
-import { enviarPlantilla, payloadCancelar, payloadConfirmar } from "@/lib/whatsapp";
+import { enviarPlantilla, paraApi, payloadCancelar, payloadConfirmar, whatsappConfigurado } from "@/lib/whatsapp";
+import { PLANTILLAS, leeranContigo, procesarDisponibilidad } from "@/lib/envio-whatsapp";
+import { unaAsignacion } from "@/lib/asignaciones-db";
 import { ZONA_PARROQUIA } from "@/lib/zona-horaria";
 import { nombreParaSaludo } from "@/lib/integrantes";
 import { procesarAvisos } from "@/lib/envio-avisos";
 
 /**
- * Se llama cada 5 minutos (Vercel Cron o Supabase pg_cron).
- * Envía los recordatorios pendientes cuya hora ya llegó y los avisos programados.
+ * Se llama cada 5 minutos desde Supabase (pg_cron + pg_net).
+ * Envía los recordatorios de lectura cuya hora ya llegó, los avisos programados y
+ * el recordatorio automático de disponibilidad.
  */
 export async function GET(req: Request) {
   const secreto = process.env.CRON_SECRET;
@@ -20,14 +23,16 @@ export async function GET(req: Request) {
   const db = supabaseServidor();
   const ahora = new Date();
 
-  const { data: pendientes, error } = await db
+  // Sin las claves de WhatsApp los recordatorios esperan (no se marcan como fallidos).
+  const { data: pendientes, error } = !whatsappConfigurado() ? { data: [], error: null } : await db
     .from("recordatorio")
     .select(
       `id, tipo, programado_para,
        asignacion:asignacion_id (
-         id, estado,
+         id, estado, persona_id,
          persona:persona_id ( nombre, apodo, celular, acepta_mensajes ),
-         puesto:puesto_id ( nombre, misa:misa_id ( inicia_en, lugar, cancelada, grupo ) )
+         puesto:puesto_id ( nombre, misa:misa_id ( inicia_en, lugar, cancelada, grupo,
+           puesto ( orden, asignacion ( persona_id, estado, persona:persona_id ( nombre, apodo ) ) ) ) )
        )`,
     )
     .eq("estado", "pendiente")
@@ -69,15 +74,22 @@ export async function GET(req: Request) {
       month: "long",
     });
 
+    // "Leerán contigo: …" con los demás lectores de esa misa (sin quien avisó que no podrá).
+    const companeros = ((misa.puesto ?? []) as any[])
+      .sort((x, y) => x.orden - y.orden)
+      .map((p) => unaAsignacion(p.asignacion) as any)
+      .filter((o) => o && o.estado !== "cancelada" && o.persona_id !== a.persona_id && o.persona)
+      .map((o) => nombreParaSaludo(o.persona));
+
     try {
       const { id: waId } = await enviarPlantilla({
-        para: persona.celular.replace(/^\+/, ""),
-        plantilla: "recordatorio_lectura",
-        variables: [nombreParaSaludo(persona), a.puesto.nombre, fecha, hora, misa.lugar],
+        para: paraApi(persona.celular),
+        plantilla: PLANTILLAS.recordatorioLectura,
+        variables: [nombreParaSaludo(persona), a.puesto.nombre, fecha, hora, misa.lugar, leeranContigo(companeros)],
         botones: [payloadConfirmar(a.id), payloadCancelar(a.id)],
       });
       await db.from("recordatorio").update({ estado: "enviado", enviado_en: ahora.toISOString() }).eq("id", r.id);
-      await db.from("mensaje").insert({ wa_message_id: waId, direccion: "saliente", plantilla: "recordatorio_lectura" });
+      await db.from("mensaje").insert({ wa_message_id: waId, persona_id: a.persona_id, direccion: "saliente", plantilla: PLANTILLAS.recordatorioLectura });
       resultados.push({ id: r.id, estado: "enviado" });
     } catch (e) {
       await db.from("recordatorio").update({ estado: "fallido", error: String(e) }).eq("id", r.id);
@@ -92,5 +104,12 @@ export async function GET(req: Request) {
     avisos = { error: String(e) };
   }
 
-  return NextResponse.json({ procesados: resultados.length, resultados, avisos });
+  let disponibilidad: unknown;
+  try {
+    disponibilidad = await procesarDisponibilidad(db, ahora);
+  } catch (e) {
+    disponibilidad = { error: String(e) };
+  }
+
+  return NextResponse.json({ procesados: resultados.length, resultados, avisos, disponibilidad });
 }
