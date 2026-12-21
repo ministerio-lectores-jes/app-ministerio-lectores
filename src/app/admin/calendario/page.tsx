@@ -158,7 +158,9 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
           const ofrecibles = [...personas.filter((p) => puedeOfrecerse(p, m)), ...fijosDeOtraMisa];
           const fijos = ofrecibles.filter((p) => esSuMisaFija(p, m));
           const marcaron = ofrecibles.filter((p) => !esSuMisaFija(p, m) && !fijosDeOtraMisa.includes(p) && pueden.has(p.id));
-          const otros = ofrecibles.filter((p) => !esSuMisaFija(p, m) && !fijosDeOtraMisa.includes(p) && !pueden.has(p.id));
+          // Solo se ofrece a quien marcó este día. Si alguien ya estaba asignado sin haberlo marcado,
+          // se conserva en su renglón (grupo «No marcó este día») para no borrarlo sin querer.
+          const mostrados = [...fijos, ...fijosDeOtraMisa, ...marcaron];
           // Quién ya está asignado en otra misa de este día, y a qué hora.
           const enOtraMisa: Record<string, string> = {};
           for (const o of delDia) {
@@ -192,10 +194,9 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
             { etiqueta: "Lector de misa fija", opciones: fijos.map(opcion) },
             { etiqueta: "Lector de misa fija de otra misa de hoy", opciones: fijosDeOtraMisa.map(opcion) },
             { etiqueta: "Marcaron este día", opciones: marcaron.map(opcion) },
-            { etiqueta: "No marcaron este día", opciones: otros.map(opcion) },
-            { etiqueta: "Ya no disponibles", opciones: m.puesto
+            { etiqueta: "No marcó este día (ya estaba asignado)", opciones: m.puesto
               .map((x) => unaAsignacion(x.asignacion)?.persona_id)
-              .filter((id): id is string => !!id && !ofrecibles.some((o) => o.id === id))
+              .filter((id): id is string => !!id && !mostrados.some((o) => o.id === id))
               .map((id) => ({ id, texto: apodo.get(id) ?? "Persona inactiva" })) },
           ]}
         />
