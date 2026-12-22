@@ -125,12 +125,14 @@ export async function guardarMisasDelDia(form: FormData) {
   if (!FECHA.test(dia) || ids.length === 0) volver(mes, "&paso=1");
 
   const db = supabaseServidor();
-  const { data: actuales } = await db.from("misa").select("id, grupo").in("id", ids);
+  const { data: actuales } = await db.from("misa").select("id, grupo, puesto ( lectura_orden )").in("id", ids);
   for (const m of actuales ?? []) {
     const lectores = Number(form.get(`${m.id}:lectores`));
     const grupo = leerGrupo(form.get(`${m.id}:grupo`));
     const cambios: Record<string, unknown> = { cancelada: form.get(`${m.id}:cancelada`) === "on", grupo };
-    if (Number.isInteger(lectores) && lectores >= 1 && lectores <= 12) cambios.lectores_requeridos = lectores;
+    // Con lecturas elegidas (Vigilia, Secuencia) el número se define en Calendario.
+    const conLecturas = (m.puesto ?? []).some((p) => p.lectura_orden);
+    if (!conLecturas && Number.isInteger(lectores) && lectores >= 1 && lectores <= 12) cambios.lectores_requeridos = lectores;
     const { error } = await db.from("misa").update(cambios).eq("id", m.id);
     if (error) throw new Error(error.message);
     // Si ahora la cubre otro grupo, se quitan sus lectores y recordatorios.

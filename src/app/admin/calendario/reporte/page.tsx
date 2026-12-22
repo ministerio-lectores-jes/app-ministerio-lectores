@@ -18,6 +18,9 @@ interface Misa {
 
 type MisaReporte = MisaParaTexto & { id: string; lectores_requeridos: number; faltan: number };
 
+/** Más lecturas que estas ya no caben en columnas. */
+const MAX_COLUMNAS = 5;
+
 const FILTROS = {
   domingos: "Domingos y fiestas",
   todas: "Todas las misas",
@@ -58,11 +61,14 @@ export default async function ReporteMes({ searchParams }: { searchParams: Promi
     return { ...m, puestos, faltan: faltanEnMisa({ ...m, puestos: puestos.map((p) => ({ orden: p.orden, persona_id: p.apodo })) }) };
   });
   const conLectores = conNombres.filter((m) => !m.grupo);
-  const columnas = Math.max(conNombres.length ? 1 : 0, ...conLectores.map((m) => m.lectores_requeridos));
+  // Las misas con muchas lecturas (Vigilia Pascual) van en una lista, para no ensanchar toda la hoja.
+  const enLista = (m: MisaReporte) => !m.grupo && m.puestos.length > MAX_COLUMNAS;
+  const columnas = Math.max(conNombres.length ? 1 : 0, ...conLectores.map((m) => (enLista(m) ? 3 : m.lectores_requeridos)));
   // Encabezado de cada columna: el nombre más común en ese lugar (1a, Salmo, 2a…).
   const encabezados = Array.from({ length: columnas }, (_, i) => {
     const conteo = new Map<string, number>();
     for (const m of conNombres) {
+      if (enLista(m)) continue;
       const p = m.puestos[i];
       if (p) conteo.set(nombreCortoPuesto(p.nombre, i + 1), (conteo.get(nombreCortoPuesto(p.nombre, i + 1)) ?? 0) + 1);
     }
@@ -134,7 +140,12 @@ export default async function ReporteMes({ searchParams }: { searchParams: Promi
                         {lugares.size > 1 && <small>{m.lugar}</small>}
                       </td>
                       {m.grupo && <td colSpan={columnas} className="celda-grupo">{m.grupo}</td>}
-                      {!m.grupo && encabezados.map((_, j) => {
+                      {enLista(m) && (
+                        <td colSpan={columnas} className="celda-lista">
+                          <ol>{m.puestos.map((p) => <li key={p.orden}><span>{p.nombre}:</span> <strong>{p.apodo ?? "por asignar"}</strong></li>)}</ol>
+                        </td>
+                      )}
+                      {!m.grupo && !enLista(m) && encabezados.map((_, j) => {
                         const p = m.puestos[j];
                         if (!p) return <td key={j} className="celda-lector vacia" />;
                         const otroNombre = nombreCortoPuesto(p.nombre, j + 1) !== encabezados[j];

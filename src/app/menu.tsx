@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 
 const ENLACES = [
+  ["/", "Inicio"],
   ["/admin/misas", "Horarios de misa"],
   ["/admin/personas", "Integrantes"],
   ["/admin/disponibilidad", "Disponibilidad"],
@@ -34,7 +35,7 @@ export function Menu() {
   return (
     <nav ref={nav}>
       {ENLACES.map(([href, texto]) => (
-        <a key={href} href={href} aria-current={ruta.startsWith(href) ? "page" : undefined}>{texto}</a>
+        <a key={href} href={href} aria-current={(href === "/" ? ruta === "/" : ruta.startsWith(href)) ? "page" : undefined}>{texto}</a>
       ))}
     </nav>
   );

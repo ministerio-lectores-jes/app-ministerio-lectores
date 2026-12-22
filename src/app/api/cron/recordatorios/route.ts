@@ -6,12 +6,14 @@ import { PLANTILLAS, leeranContigo, procesarDisponibilidad } from "@/lib/envio-w
 import { unaAsignacion } from "@/lib/asignaciones-db";
 import { ZONA_PARROQUIA } from "@/lib/zona-horaria";
 import { nombreParaSaludo } from "@/lib/integrantes";
+import { lecturasDeMisa, lecturasParaMisas, textoLectura, type LecturaMisa } from "@/lib/lecturas-misa";
+import { procesarCambios } from "@/lib/cambio-lecturas";
 import { procesarAvisos } from "@/lib/envio-avisos";
 
 /**
  * Se llama cada 5 minutos desde Supabase (pg_cron + pg_net).
- * Envía los recordatorios de lectura cuya hora ya llegó, los avisos programados y
- * el recordatorio automático de disponibilidad.
+ * Envía los recordatorios de lectura cuya hora ya llegó, los avisos programados,
+ * el recordatorio automático de disponibilidad y los avisos de lecturas quitadas.
  */
 export async function GET(req: Request) {
   const secreto = process.env.CRON_SECRET;
@@ -31,7 +33,7 @@ export async function GET(req: Request) {
        asignacion:asignacion_id (
          id, estado, persona_id,
          persona:persona_id ( nombre, apodo, celular, acepta_mensajes ),
-         puesto:puesto_id ( nombre, misa:misa_id ( inicia_en, lugar, cancelada, grupo,
+         puesto:puesto_id ( nombre, lectura_orden, misa:misa_id ( inicia_en, lugar, cancelada, grupo, lecturas_fecha, lecturas_misa,
            puesto ( orden, asignacion ( persona_id, estado, persona:persona_id ( nombre, apodo ) ) ) ) )
        )`,
     )
@@ -40,6 +42,14 @@ export async function GET(req: Request) {
     .limit(50);
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+  // Las citas ayudan a practicar, pero si no se pueden leer el recordatorio sale igual.
+  let lecturas: LecturaMisa[] = [];
+  try {
+    lecturas = await lecturasParaMisas(db, (pendientes ?? []).map((r) => (r.asignacion as any)?.puesto?.misa?.inicia_en).filter(Boolean));
+  } catch (e) {
+    console.error("lecturas del recordatorio", e);
+  }
 
   const resultados: { id: string; estado: string }[] = [];
 
@@ -81,11 +91,14 @@ export async function GET(req: Request) {
       .filter((o) => o && o.estado !== "cancelada" && o.persona_id !== a.persona_id && o.persona)
       .map((o) => nombreParaSaludo(o.persona));
 
+    // La cita va en el mismo renglón de "Leerán contigo", así no cambia la plantilla de Meta.
+    const suLectura = textoLectura(a.puesto, lecturasDeMisa(misa, lecturas).juego);
+
     try {
       const { id: waId } = await enviarPlantilla({
         para: paraApi(persona.celular),
         plantilla: PLANTILLAS.recordatorioLectura,
-        variables: [nombreParaSaludo(persona), a.puesto.nombre, fecha, hora, misa.lugar, leeranContigo(companeros)],
+        variables: [nombreParaSaludo(persona), a.puesto.nombre, fecha, hora, misa.lugar, [leeranContigo(companeros), suLectura].filter(Boolean).join(" ")],
         botones: [payloadConfirmar(a.id), payloadCancelar(a.id)],
       });
       await db.from("recordatorio").update({ estado: "enviado", enviado_en: ahora.toISOString() }).eq("id", r.id);
@@ -111,5 +124,12 @@ export async function GET(req: Request) {
     disponibilidad = { error: String(e) };
   }
 
-  return NextResponse.json({ procesados: resultados.length, resultados, avisos, disponibilidad });
+  let cambios: unknown;
+  try {
+    cambios = await procesarCambios(db, ahora);
+  } catch (e) {
+    cambios = { error: String(e) };
+  }
+
+  return NextResponse.json({ procesados: resultados.length, resultados, avisos, disponibilidad, cambios });
 }

@@ -23,7 +23,7 @@ interface Lector {
 
 interface Params { mes?: string; listo?: string; error?: string; paso?: string; dia?: string; guardado?: string; enviados?: string; fallidos?: string }
 
-type Misa = MisaDelMes & { puesto: { asignacion: { persona_id: string; estado: string } | { persona_id: string; estado: string }[] | null }[] };
+type Misa = MisaDelMes & { puesto: { lectura_orden: number | null; asignacion: { persona_id: string; estado: string } | { persona_id: string; estado: string }[] | null }[] };
 
 const DIAS_CORTOS = ["D", "L", "M", "M", "J", "V", "S"];
 
@@ -74,7 +74,7 @@ export default async function DisponibilidadAdmin({ searchParams }: { searchPara
   const { desde, hasta } = rangoDelMes(anio, mes);
   const [{ data: misasData }, { data: lectoresData }, { data: respuestas }, { data: invitaciones }, grupos] = await Promise.all([
     db.from("misa")
-      .select("id, inicia_en, lugar, lectores_requeridos, cancelada, grupo, celebracion:celebracion_id ( fecha, nombre ), puesto ( asignacion ( persona_id, estado ) )")
+      .select("id, inicia_en, lugar, lectores_requeridos, cancelada, grupo, celebracion:celebracion_id ( fecha, nombre ), puesto ( lectura_orden, asignacion ( persona_id, estado ) )")
       .gte("inicia_en", desde.toISOString()).lt("inicia_en", hasta.toISOString()).order("inicia_en"),
     db.from("persona")
       .select("id, nombre, apodo, celular, tipo, token_acceso, acepta_mensajes")
@@ -242,9 +242,13 @@ export default async function DisponibilidadAdmin({ searchParams }: { searchPara
                   <div key={m.id} className={`misa-dia${m.cancelada ? " inactivo" : ""}`}>
                     <input type="hidden" name="misa" value={m.id} />
                     <strong className="sin-corte">{horaMisa(m.inicia_en)} · {m.lugar}</strong>
-                    <label className="fila">Lectores
-                      <input type="number" name={`${m.id}:lectores`} min={1} max={12} defaultValue={m.lectores_requeridos} style={{ width: "4.5rem" }} />
-                    </label>
+                    {m.puesto.some((p) => p.lectura_orden) ? (
+                      <span>Lectores: <strong>{m.lectores_requeridos}</strong> · <a href={`/admin/calendario?mes=${clave}&dia=${diaActual}`}>se cambia en Calendario</a></span>
+                    ) : (
+                      <label className="fila">Lectores
+                        <input type="number" name={`${m.id}:lectores`} min={1} max={12} defaultValue={m.lectores_requeridos} style={{ width: "4.5rem" }} />
+                      </label>
+                    )}
                     <label className="fila"><input type="checkbox" name={`${m.id}:cancelada`} defaultChecked={m.cancelada} /> Cancelada</label>
                     <label className="fila">¿La cubre otro grupo?
                       <input name={`${m.id}:grupo`} list="grupos-conocidos" maxLength={MAX_NOMBRE_GRUPO} defaultValue={m.grupo ?? ""}
@@ -269,7 +273,7 @@ export default async function DisponibilidadAdmin({ searchParams }: { searchPara
                   <div><button type="submit">Agregar misa</button></div>
                 </form>
               </details>
-              <p className="nota">Ejemplo: en Navidad cambias “Lectores” a 4; para la Vigilia Pascual agregas una misa especial.</p>
+              <p className="nota">Ejemplo: en Navidad cambias “Lectores” a 4; para la Vigilia Pascual agregas una misa especial y en Calendario eliges cuáles lecturas se harán.</p>
             </div>
           </div>
         )

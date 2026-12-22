@@ -2,7 +2,7 @@ import { Cruz } from "../../cruz";
 import { supabaseServidor } from "@/lib/supabase";
 import { aFechaLocal } from "@/lib/avisos";
 import {
-  NOMBRE_COLOR, NOMBRE_LECTURA, agruparPorMisa, enviarTextoCompleto, type DiaLiturgico, type LecturaDia,
+  MAX_CITA, NOMBRE_COLOR, agruparPorMisa, enviarTextoCompleto, type DiaLiturgico, type LecturaDia, nombreDeLectura, opcionesDeCita,
 } from "@/lib/lecturas";
 import { cambiarTextoCompleto, guardarLectura, guardarSantoral } from "./acciones";
 
@@ -41,7 +41,7 @@ export default async function Lecturas({ searchParams }: { searchParams: Promise
   return (
     <section>
       <h1>Lecturas del misal</h1>
-      <p>Las lecturas de cada día, tomadas del misal mensual. Elige un día para verlas o corregirlas.</p>
+      <p>Las lecturas de cada día, tomadas del misal mensual. Elige un día para verlas o corregirlas. Si hay dos lecturas posibles, sepáralas en la cita con «o bien».</p>
       {error && <p role="alert" className="aviso-error">No se pudieron leer las lecturas: {error.message}</p>}
 
       <div className={`interruptor-texto${textoCompleto ? " prendido" : ""}`}>
@@ -119,13 +119,22 @@ export default async function Lecturas({ searchParams }: { searchParams: Promise
                   <input type="hidden" name="id" value={l.id} />
                   <input type="hidden" name="fecha" value={l.fecha} />
                   <div className="fila entre">
-                    <h4>{NOMBRE_LECTURA[l.tipo]}</h4>
+                    <h4>
+                      {nombreDeLectura(l)}
+                      {l.omitible && <small> · {l.tipo === "secuencia" ? "opcional" : "el sacerdote puede quitarla"}</small>}
+                    </h4>
                     {params.guardado === l.id ? <span className="aviso-ok">Guardado ✓</span> : l.revisado ? <small>Revisada ✓</small> : null}
                   </div>
                   <label>
                     Cita
-                    <input name="cita" defaultValue={l.cita} maxLength={120} required />
+                    <input name="cita" defaultValue={l.cita} maxLength={MAX_CITA} required />
                   </label>
+                  {opcionesDeCita(l.cita).length > 1 && (
+                    <div className="dos-opciones">
+                      <strong>El Padre elige una de estas:</strong>
+                      <ul>{opcionesDeCita(l.cita).map((c) => <li key={c}>{c}</li>)}</ul>
+                    </div>
+                  )}
                   <details>
                     <summary>Ver o corregir el texto</summary>
                     <textarea name="texto" defaultValue={l.texto ?? ""} rows={14} />

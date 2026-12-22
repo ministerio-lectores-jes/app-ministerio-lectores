@@ -1,4 +1,11 @@
-import { resumenCitas } from "@/lib/lecturas";
+import { nombreDeLectura, opcionesDeCita } from "@/lib/lecturas";
+import {
+  MIN_VIGILIA, MIN_VIGILIA_NORMAL, claveJuego, esVigiliaPascual, etiquetaJuego, lecturaDePuesto, lecturasDeMisa, lecturasParaElegir,
+  lecturasParaMisas, salmoQueSigue, secuenciaDe, type LecturaMisa,
+} from "@/lib/lecturas-misa";
+import { TITULO_CAMBIO } from "@/lib/cambio-lecturas";
+import { vistaPrevia } from "@/lib/avisos";
+import { whatsappConfigurado } from "@/lib/whatsapp";
 import { supabaseServidor } from "@/lib/supabase";
 import {
   agruparPorDia, claveMes, enlaceWhatsApp, fechaLocal, horaMisa, leerMes, mesSiguiente, nombreDia, nombreMes, rangoDelMes,
@@ -10,15 +17,16 @@ import {
 import { unaAsignacion } from "@/lib/asignaciones-db";
 import { nombreParaSaludo } from "@/lib/integrantes";
 import { BotonCopiar } from "../disponibilidad/copiar";
-import { asignarMisasFijas, guardarDia } from "./acciones";
+import { agregarSecuencia, asignarMisasFijas, guardarDia, guardarLecturasVigilia, quitarSecuencia } from "./acciones";
 import { PuestosMisa } from "./puestos";
+import { LecturasVigilia } from "./vigilia";
 import { MAX_NOMBRE_GRUPO } from "@/lib/horarios";
 import { gruposConocidos } from "@/lib/grupos";
 import { textoAvisoGrupo, type MinisterioApoyo } from "@/lib/ministerios";
 
 export const dynamic = "force-dynamic";
 
-interface Params { mes?: string; dia?: string; guardado?: string; error?: string; fijas?: string }
+interface Params { mes?: string; dia?: string; guardado?: string; error?: string; fijas?: string; lecturas?: string }
 
 interface Persona {
   id: string; nombre: string; apodo: string; tipo: string;
@@ -26,13 +34,13 @@ interface Persona {
 }
 
 interface Puesto {
-  id: string; orden: number; nombre: string;
+  id: string; orden: number; nombre: string; lectura_orden: number | null;
   asignacion: { id: string; persona_id: string; estado: string } | { id: string; persona_id: string; estado: string }[] | null;
 }
 
 interface Misa {
   id: string; horario_id: string | null; inicia_en: string; lugar: string; lectores_requeridos: number; cancelada: boolean;
-  grupo: string | null;
+  grupo: string | null; lecturas_fecha: string | null; lecturas_misa: string | null;
   celebracion: { fecha: string; nombre: string; tipo: string } | null;
   puesto: Puesto[];
 }
@@ -49,18 +57,33 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
 
   const [{ data: misasData, error }, { data: personasData }] = await Promise.all([
     db.from("misa")
-      .select(`id, horario_id, inicia_en, lugar, lectores_requeridos, cancelada, grupo,
+      .select(`id, horario_id, inicia_en, lugar, lectores_requeridos, cancelada, grupo, lecturas_fecha, lecturas_misa,
         celebracion:celebracion_id ( fecha, nombre, tipo ),
-        puesto ( id, orden, nombre, asignacion ( id, persona_id, estado ) )`)
+        puesto ( id, orden, nombre, lectura_orden, asignacion ( id, persona_id, estado ) )`)
       .gte("inicia_en", desde.toISOString()).lt("inicia_en", hasta.toISOString()).order("inicia_en"),
     db.from("persona")
       .select("id, nombre, apodo, tipo, misa_fija_horario_id, lee_entre_semana")
       .eq("activo", true).in("tipo", [...TIPOS_ASIGNABLES]).order("apodo"),
   ]);
   const misas = (misasData ?? []) as unknown as Misa[];
-  const { data: lecturasMes } = await db.from("lectura_dia").select("fecha, misa, orden, cita")
-    .gte("fecha", claveMes(anio, mes) + "-01").lt("fecha", siguiente + "-01");
-  const citasDe = (fecha: string) => resumenCitas((lecturasMes ?? []).filter((l) => l.fecha === fecha));
+  let lecturasMes: LecturaMisa[] = [];
+  let errorLecturas: string | null = null;
+  try {
+    lecturasMes = await lecturasParaMisas(db, misas.map((m) => m.inicia_en));
+  } catch (e) {
+    errorLecturas = (e as Error).message;
+  }
+  const lecturasDe = new Map(misas.map((m) => [m.id, lecturasDeMisa(m, lecturasMes)]));
+  const juegoDe = (m: Misa) => lecturasDe.get(m.id)?.juego ?? null;
+  /** Vigilia Pascual en la que todavía no se elige qué lecturas se harán. */
+  const vigiliaSinElegir = (m: Misa) => {
+    const j = juegoDe(m);
+    return !!j && esVigiliaPascual(j) && !m.puesto.some((p) => p.lectura_orden);
+  };
+  const tieneSecuencia = (m: Misa) => {
+    const s = secuenciaDe(juegoDe(m));
+    return !!s && m.puesto.some((p) => p.lectura_orden === s.orden);
+  };
   const personas = (personasData ?? []) as Persona[];
   const grupos = await gruposConocidos();
   const { data: minData } = await db.from("ministerio_apoyo").select("*").eq("activo", true);
@@ -134,6 +157,74 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
   const delDia = diaActual ? porDia.get(diaActual) ?? [] : [];
   const hoyEspecial = diaActual ? delDia.map((m) => m.celebracion?.nombre).find((n) => n && n !== nombreDia(diaActual)) : null;
 
+  // Lo que hay que decidir sobre las lecturas antes de asignar lectores.
+  const ahora = new Date();
+  const porDecidir = activas.filter((m) => !m.grupo && new Date(m.inicia_en) > ahora).flatMap((m) => {
+    const fecha = fechaLocal(m.inicia_en);
+    const s = secuenciaDe(juegoDe(m));
+    const que = lecturasDe.get(m.id)?.elegir ? "elige cuáles lecturas se usarán"
+      : vigiliaSinElegir(m) ? "elige cuántas lecturas de la Vigilia Pascual se harán"
+      : s && !s.omitible && !tieneSecuencia(m) ? "falta agregar la Secuencia" : null;
+    return que ? [{ id: m.id, fecha, hora: horaMisa(m.inicia_en), que }] : [];
+  });
+  const misasConLecturas = delDia.filter((m) => !m.cancelada && !m.grupo);
+  // Sin lecturas elegidas en la Vigilia todavía no hay nada que guardar en el paso 2.
+  const hayLectores = delDia.some((m) => !m.cancelada && (m.grupo || !vigiliaSinElegir(m)));
+  const vigilias = misasConLecturas.filter((m) => { const j = juegoDe(m); return j && esVigiliaPascual(j); });
+  const conSecuencia = misasConLecturas.filter((m) => secuenciaDe(juegoDe(m)));
+  const sinSecuencia = conSecuencia.filter((m) => !tieneSecuencia(m));
+  const secuenciaOpcional = conSecuencia.length > 0 && conSecuencia.every((m) => secuenciaDe(juegoDe(m))!.omitible);
+
+  // Avisos a quienes se quedaron sin lectura en las misas de este día.
+  const { data: cambiosData } = delDia.length
+    ? await db.from("aviso_cambio").select("id, misa_id, persona_id, texto, estado, persona:persona_id ( nombre, apodo, celular )")
+      .in("misa_id", delDia.map((m) => m.id)).order("creado_en")
+    : { data: [] };
+  const cambios = ((cambiosData ?? []) as unknown as {
+    id: string; misa_id: string; persona_id: string; texto: string; estado: string;
+    persona: { nombre: string; apodo: string; celular: string };
+  }[]).filter((c) => !delDia.find((m) => m.id === c.misa_id)?.puesto // si ya volvió a quedar en la misa, no hay nada que avisar
+    .some((p) => { const a = unaAsignacion(p.asignacion); return a?.persona_id === c.persona_id && a.estado !== "cancelada"; }));
+
+  const lectorDe = (p: Puesto | undefined) => {
+    const a = p ? unaAsignacion(p.asignacion) : null;
+    return a && a.estado !== "cancelada" ? apodo.get(a.persona_id) ?? "un lector" : null;
+  };
+
+  const panelVigilia = (m: Misa) => {
+    const j = juegoDe(m)!;
+    const yaElegidas = !vigiliaSinElegir(m);
+    const lista = lecturasParaElegir(j);
+    const puestoDe = (orden: number) => m.puesto.find((p) => p.lectura_orden === orden);
+    const formulario = (
+      <form action={guardarLecturasVigilia} className="panel-lecturas-form">
+        <input type="hidden" name="mes" value={clave} />
+        <input type="hidden" name="misa" value={m.id} />
+        <p>Quita la marca de las que el Padre no quiera que se lean. El salmo lo lleva el mismo lector de cada lectura.</p>
+        <LecturasVigilia
+          key={m.puesto.map((p) => p.lectura_orden).join()}
+          yaElegidas={yaElegidas} minimo={MIN_VIGILIA} normal={MIN_VIGILIA_NORMAL}
+          marcadas={lista.filter((l) => !yaElegidas || puestoDe(l.orden)).map((l) => l.orden)}
+          lecturas={lista.map((l) => ({
+            orden: l.orden, nombre: nombreDeLectura(l), cita: l.cita, salmo: salmoQueSigue(l, j)?.cita ?? null,
+            fija: !l.omitible, delAntiguo: l.tipo === "lectura", lector: lectorDe(puestoDe(l.orden)),
+          }))}
+        />
+      </form>
+    );
+    return (
+      <div key={m.id} className="panel-lecturas">
+        <h3>Paso 1. ¿Cuáles lecturas se harán en la misa de {horaMisa(m.inicia_en)}?</h3>
+        {yaElegidas ? (
+          <details>
+            <summary>Se harán {m.puesto.length} lecturas. Toca aquí si el Padre cambia el número.</summary>
+            {formulario}
+          </details>
+        ) : formulario}
+      </div>
+    );
+  };
+
   const tarjetaMisa = (m: Misa) => {
     if (m.cancelada) {
       return <p key={m.id} className="inactivo"><strong>{horaMisa(m.inicia_en)}</strong> · {m.lugar} · Cancelada</p>;
@@ -151,6 +242,21 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
         </div>
       );
     }
+          if (vigiliaSinElegir(m)) {
+            return (
+              <p key={m.id} className="nota"><strong>{horaMisa(m.inicia_en)} · {m.lugar}.</strong> Primero guarda arriba cuáles lecturas se harán; después aparecen aquí los lectores.</p>
+            );
+          }
+          const { juego, opciones, elegir } = lecturasDe.get(m.id)!;
+          const elegirLecturas = (
+            <label>
+              ¿Cuáles lecturas se usarán en esta misa?
+              <select name={`${m.id}:lecturas`} defaultValue={m.lecturas_fecha && juego ? claveJuego(juego) : ""}>
+                <option value="">{elegir ? "— Elige una —" : "Las que propone la app"}</option>
+                {opciones.map((j) => <option key={claveJuego(j)} value={claveJuego(j)}>{etiquetaJuego(j)}</option>)}
+              </select>
+            </label>
+          );
           const pueden = disponibles.get(m.id) ?? new Set<string>();
           // Lectores de misa fija cuya misa es otra de este mismo día: se pueden elegir, con aviso.
           const fijosDeOtraMisa = personas.filter((p) => !puedeOfrecerse(p, m) &&
@@ -158,7 +264,9 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
           const ofrecibles = [...personas.filter((p) => puedeOfrecerse(p, m)), ...fijosDeOtraMisa];
           const fijos = ofrecibles.filter((p) => esSuMisaFija(p, m));
           const marcaron = ofrecibles.filter((p) => !esSuMisaFija(p, m) && !fijosDeOtraMisa.includes(p) && pueden.has(p.id));
-          const otros = ofrecibles.filter((p) => !esSuMisaFija(p, m) && !fijosDeOtraMisa.includes(p) && !pueden.has(p.id));
+          // Solo se ofrece a quien marcó este día. Si alguien ya estaba asignado sin haberlo marcado,
+          // se conserva en su renglón (grupo «No marcó este día») para no borrarlo sin querer.
+          const mostrados = [...fijos, ...fijosDeOtraMisa, ...marcaron];
           // Quién ya está asignado en otra misa de este día, y a qué hora.
           const enOtraMisa: Record<string, string> = {};
           for (const o of delDia) {
@@ -178,24 +286,39 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
           <strong>{horaMisa(m.inicia_en)} · {m.lugar}</strong>
           <span>{pueden.size} {pueden.size === 1 ? "marcó" : "marcaron"} este día</span>
         </div>
+        {elegir ? <div className="aviso-falta">{elegirLecturas}</div> : juego && (
+          <div className="lecturas-del-dia">
+            {juego.fecha !== diaActual && <>Lecturas del {nombreDia(juego.fecha).toLowerCase()} · </>}
+            {juego.misa && juego.misa !== "Vigilia Pascual" && <>{juego.misa} · </>}
+            <a href={`/admin/lecturas?dia=${juego.fecha}`}>Ver las lecturas de esta misa</a>
+            {opciones.length > 1 && !esVigiliaPascual(juego) && (
+              <details><summary>¿Se usarán otras lecturas?</summary>{elegirLecturas}</details>
+            )}
+          </div>
+        )}
         <input type="hidden" name="misa" value={m.id} />
         <PuestosMisa
+          key={m.puesto.map((p) => `${p.orden}:${p.lectura_orden}`).join()}
           prefijo={`${m.id}:`}
           maxNombre={MAX_NOMBRE_PUESTO}
           enOtraMisa={enOtraMisa}
           filas={nombres.map((propuesto, i) => {
             const p = m.puesto.find((x) => x.orden === i + 1);
             const a = p ? unaAsignacion(p.asignacion) : null;
-            return { orden: i + 1, nombre: p?.nombre ?? propuesto, personaId: a?.persona_id ?? "", estado: a?.estado ?? null };
+            const nombre = p?.nombre ?? propuesto;
+            const l = lecturaDePuesto({ nombre, lectura_orden: p?.lectura_orden }, juego);
+            return {
+              orden: i + 1, nombre, personaId: a?.persona_id ?? "", estado: a?.estado ?? null,
+              citas: l ? opcionesDeCita(l.cita) : [], salmo: l && juego ? salmoQueSigue(l, juego)?.cita ?? null : null,
+            };
           })}
           grupos={[
             { etiqueta: "Lector de misa fija", opciones: fijos.map(opcion) },
             { etiqueta: "Lector de misa fija de otra misa de hoy", opciones: fijosDeOtraMisa.map(opcion) },
             { etiqueta: "Marcaron este día", opciones: marcaron.map(opcion) },
-            { etiqueta: "No marcaron este día", opciones: otros.map(opcion) },
-            { etiqueta: "Ya no disponibles", opciones: m.puesto
+            { etiqueta: "No marcó este día (ya estaba asignado)", opciones: m.puesto
               .map((x) => unaAsignacion(x.asignacion)?.persona_id)
-              .filter((id): id is string => !!id && !ofrecibles.some((o) => o.id === id))
+              .filter((id): id is string => !!id && !mostrados.some((o) => o.id === id))
               .map((id) => ({ id, texto: apodo.get(id) ?? "Persona inactiva" })) },
           ]}
         />
@@ -225,6 +348,16 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
 
       {error && <p role="alert" className="aviso-error">No se pudo leer el calendario: {error.message}</p>}
       {params.error === "repetido" && <p role="alert" className="aviso-error">Una misma persona quedó dos veces en la misma misa. No se guardó.</p>}
+      {params.error === "pocas" && <p role="alert" className="aviso-error">Son muy pocas lecturas: deja al menos {MIN_VIGILIA} del Antiguo Testamento. No se guardó.</p>}
+      {errorLecturas && <p role="alert" className="aviso-error">No se pudieron leer las lecturas del mes: {errorLecturas}</p>}
+      {porDecidir.length > 0 && (
+        <div className="aviso-falta por-decidir">
+          <strong>Antes de asignar, falta decidir:</strong>
+          <ul>
+            {porDecidir.map((x) => <li key={x.id}><a href={`/admin/calendario?mes=${clave}&dia=${x.fecha}`}>{nombreDia(x.fecha)}, {x.hora}</a>: {x.que}.</li>)}
+          </ul>
+        </div>
+      )}
       {params.fijas !== undefined && <p role="status" className="aviso-ok">Listo: {params.fijas} {params.fijas === "1" ? "asignación nueva" : "asignaciones nuevas"} de lectores de misa fija.</p>}
 
       {misas.length === 0 || !diaActual ? (
@@ -288,22 +421,69 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
             )}
           </aside>
 
+          <div className="dia-elegido">
+          <h2>{nombreDia(diaActual)}{hoyEspecial ? ` · ${hoyEspecial}` : ""}</h2>
+          {params.lecturas === "ok" && <p role="status" className="aviso-ok">Listo, se guardaron las lecturas. Ahora revisa los lectores.</p>}
+          {cambios.length > 0 && (
+            <div className="panel-lecturas">
+              <h3>Avisos a quienes se quedaron sin lectura</h3>
+              <ul className="lista-avisos">
+                {cambios.map((c) => {
+                  const nombre = nombreParaSaludo(c.persona);
+                  const espera = c.estado === "pendiente" && whatsappConfigurado();
+                  return (
+                    <li key={c.id}>
+                      <strong>{nombre}</strong>{" "}
+                      {c.estado === "enviado" ? "· aviso enviado por WhatsApp ✓"
+                        : espera ? "recibirá el aviso en cuanto pase el horario de silencio (10 p. m. a 7 a. m.)."
+                        : <a className="boton secundario" target="_blank" rel="noopener noreferrer"
+                            href={enlaceWhatsApp(c.persona.celular, vistaPrevia(nombre, TITULO_CAMBIO, c.texto))}>Avisarle desde mi celular</a>}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+          {vigilias.map(panelVigilia)}
+          {conSecuencia.length > 0 && (
+            <div className="panel-lecturas">
+              <h3>Este día hay Secuencia</h3>
+              <p>
+                Es un texto que se proclama antes del Evangelio. Ese día es <strong>{secuenciaOpcional ? "opcional: pregúntale al Padre si se hará" : "obligatoria"}</strong>.
+              </p>
+              {sinSecuencia.length > 0 && (
+                <form action={agregarSecuencia}>
+                  <input type="hidden" name="mes" value={clave} />
+                  <input type="hidden" name="dia" value={diaActual} />
+                  {sinSecuencia.map((m) => <label key={m.id} className="fila"><input type="checkbox" name="misa" value={m.id} defaultChecked /> Misa de {horaMisa(m.inicia_en)}</label>)}
+                  <button type="submit" className="grande">Agregar la Secuencia a las misas marcadas</button>
+                </form>
+              )}
+              {conSecuencia.filter(tieneSecuencia).map((m) => {
+                const lector = lectorDe(m.puesto.find((p) => p.lectura_orden === secuenciaDe(juegoDe(m))!.orden));
+                return (
+                  <form key={m.id} action={quitarSecuencia} className="fila">
+                    <input type="hidden" name="mes" value={clave} />
+                    <input type="hidden" name="misa" value={m.id} />
+                    <span>✓ La misa de {horaMisa(m.inicia_en)} ya la tiene.</span>
+                    <button type="submit" className="secundario">{lector ? `Quitarla y avisar a ${lector}` : "Quitarla"}</button>
+                  </form>
+                );
+              })}
+            </div>
+          )}
           <form action={guardarDia} className="dia-elegido">
             <input type="hidden" name="mes" value={clave} />
             <input type="hidden" name="dia" value={diaActual} />
             {despues && <input type="hidden" name="despues" value={despues} />}
-            <h2>{nombreDia(diaActual)}{hoyEspecial ? ` · ${hoyEspecial}` : ""}</h2>
-            {citasDe(diaActual) && (
-              <p className="lecturas-del-dia">
-                📖 Lecturas: {citasDe(diaActual)} · <a href={`/admin/lecturas?dia=${diaActual}`}>ver</a>
-              </p>
-            )}
+            {vigilias.length > 0 && <h3>Paso 2. ¿Quién hace cada lectura?</h3>}
             {params.guardado && (
               <p role="status" className="aviso-ok">
                 {params.guardado === diaActual ? "Guardado." : `Se guardó el ${nombreDia(params.guardado).toLowerCase()}. Sigue este día.`}
               </p>
             )}
             {delDia.map(tarjetaMisa)}
+            {hayLectores && <>
             <div className="fila botones-dia">
               <button type="submit" name="ir" value="este" className="grande">Guardar este día</button>
               {despues && (
@@ -313,7 +493,9 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
               )}
             </div>
             <small>El número entre paréntesis es cuántas veces lee esa persona en el mes. Al guardar, la app programa sus recordatorios de 24 horas y 1 hora antes.</small>
+            </>}
           </form>
+          </div>
         </div>
       )}
     </section>

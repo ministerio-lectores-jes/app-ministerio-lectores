@@ -1,13 +1,24 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export type TipoLectura = "primera" | "salmo" | "segunda" | "evangelio";
+export type TipoLectura = "primera" | "salmo" | "segunda" | "secuencia" | "lectura" | "epistola" | "evangelio";
 
 export const NOMBRE_LECTURA: Record<TipoLectura, string> = {
   primera: "Primera lectura",
   salmo: "Salmo responsorial",
   segunda: "Segunda lectura",
+  secuencia: "Secuencia",
+  lectura: "Lectura", // las del Antiguo Testamento en la Vigilia Pascual; su número va en "titulo"
+  epistola: "Epístola",
   evangelio: "Evangelio",
 };
+
+export const MAX_CITA = 250;
+
+/** Nombre que se muestra: el propio ("Tercera lectura", "Procesión") o el del tipo. */
+export const nombreDeLectura = (l: { tipo: TipoLectura; titulo?: string | null }) => l.titulo || NOMBRE_LECTURA[l.tipo];
+
+/** Las opciones de una cita: "Isaías 42 o bien Isaías 55" → ["Isaías 42", "Isaías 55"]. */
+export const opcionesDeCita = (cita: string): string[] => cita.split(/\s+o bien\s+/i).map((c) => c.trim()).filter(Boolean);
 
 export const NOMBRE_COLOR: Record<string, string> = {
   morado: "Morado", rosa: "Rosa", blanco: "Blanco", verde: "Verde", rojo: "Rojo",
@@ -26,7 +37,11 @@ export interface LecturaDia {
   misa: string;
   orden: number;
   tipo: TipoLectura;
+  titulo?: string | null;
+  /** Una o varias citas separadas por " o bien ". */
   cita: string;
+  /** El sacerdote puede quitarla (Vigilia Pascual) o es opcional (algunas secuencias). */
+  omitible?: boolean;
   texto: string | null;
   revisado: boolean;
 }
