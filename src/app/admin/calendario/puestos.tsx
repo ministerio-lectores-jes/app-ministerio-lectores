@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-export interface FilaPuesto { orden: number; nombre: string; personaId: string; estado: string | null }
+export interface FilaPuesto { orden: number; nombre: string; personaId: string; estado: string | null; /** Citas que se pueden leer; si hay más de una, el sacerdote elige. */ citas?: string[]; salmo?: string | null }
 export interface GrupoOpciones { etiqueta: string; opciones: { id: string; texto: string }[] }
 
 const ESTADO: Record<string, string> = { confirmada: "✓ Confirmó", cancelada: "✗ No podrá" };
@@ -45,6 +45,13 @@ export function PuestosMisa({ prefijo, filas, grupos, maxNombre, enOtraMisa }: {
             </select>
             {elegidos[i] && enOtraMisa[elegidos[i]] && (
               <span className="aviso-mismo-dia">⚠ Ya está asignado a la misa de {enOtraMisa[elegidos[i]]} de este mismo día</span>
+            )}
+            {f.citas && f.citas.length > 0 && (
+              <small className="cita-puesto">
+                {f.citas.map((c, k) => <span key={k}>{k > 0 && <b> o bien </b>}{c}</span>)}
+                {f.salmo && <> · le sigue: {f.salmo}</>}
+                {(f.citas.length > 1 || / o bien /.test(f.salmo ?? "")) && <em> · el sacerdote elige</em>}
+              </small>
             )}
             {estado && <span className={f.estado === "cancelada" ? "estado-no-podra" : undefined}>{estado}</span>}
           </div>

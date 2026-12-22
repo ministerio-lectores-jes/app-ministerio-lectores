@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { exigirAdministrador } from "@/lib/sesion";
 import { supabaseServidor } from "@/lib/supabase";
+import { MAX_CITA } from "@/lib/lecturas";
 
 /** Guarda la cita y el texto de una lectura y la marca como revisada. */
 export async function guardarLectura(form: FormData) {
@@ -14,7 +15,7 @@ export async function guardarLectura(form: FormData) {
   const texto = form.get("texto")?.toString().replace(/\r\n/g, "\n").trim() ?? "";
   if (!id || !cita) throw new Error("Falta la cita");
   const { error } = await supabaseServidor().from("lectura_dia")
-    .update({ cita: cita.slice(0, 120), texto: texto || null, revisado: true }).eq("id", id);
+    .update({ cita: cita.slice(0, MAX_CITA), texto: texto || null, revisado: true }).eq("id", id);
   if (error) throw new Error(error.message);
   revalidatePath("/admin/lecturas");
   redirect(`/admin/lecturas?dia=${fecha}&guardado=${id}#l-${id}`);

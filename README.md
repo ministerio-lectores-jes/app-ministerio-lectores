@@ -58,6 +58,20 @@ Cada lector integrante o de apoyo tiene un enlace personal `/disponibilidad/<tok
 días en los que sí puede (no los horarios: esos los asigna la coordinación), con un comentario opcional. Mientras WhatsApp no esté conectado, el botón
 **Enviar por WhatsApp** abre `wa.me` con el mensaje y el enlace ya escritos para mandarlo a mano.
 
+## Lecturas especiales
+
+Las lecturas de cada mes se cargan en `lectura_dia` (una fila por lectura, única por fecha, misa y orden):
+
+- **Dos opciones:** van en la misma `cita`, separadas por ` o bien `. El recordatorio las muestra todas y sugiere
+  preguntar al sacristán o al sacerdote cuál se eligió.
+- **Vigilia Pascual:** `misa = 'Vigilia Pascual'`, tipo `lectura` (con `titulo` "Primera lectura"…) seguida de su
+  `salmo`, y `epistola`. `omitible` marca las que se pueden quitar. En Calendario se elige cuáles se harán; un lector
+  lleva cada lectura con su salmo. Al quitar una, su lector recibe un aviso (tabla `aviso_cambio`).
+- **Secuencia:** tipo `secuencia`; `omitible = true` si ese día es opcional. En Calendario se agrega como una lectura más.
+- `puesto.lectura_orden` liga al lector con la lectura por su número de `orden`: al recargar un mes hay que conservarlo.
+- Las misas del sábado desde las 5 p. m. usan las lecturas del domingo. En vísperas de Navidad y de solemnidades la
+  app pide elegir cuáles se usarán (`misa.lecturas_fecha`, `misa.lecturas_misa`). Ver `src/lib/lecturas-misa.ts`.
+
 ## Tablero de avisos
 
 `/admin/avisos` lista los avisos; `/admin/avisos/nuevo` los crea. Cada aviso tiene título (60 letras),
@@ -104,11 +118,11 @@ Plantillas aprobadas en Meta (es_MX), nombres en `src/lib/envio-whatsapp.ts`:
 
 | Plantilla | Cuándo sale |
 |---|---|
-| `recordatorio_lectura_v2` | Recordatorios 24 h y 1 h antes, con «Leerán contigo: …» y botones *Confirmo* / *No podré* |
+| `recordatorio_lectura_v2` | Recordatorios 24 h y 1 h antes, con «Leerán contigo: …», la cita de su lectura y botones *Confirmo* / *No podré* |
 | `invitacion_disponibilidad` | Botón «Enviar» del paso 2 de Disponibilidad (botón URL dinámica = token) |
 | `recordatorio_disponibilidad` | Botón «Recordar» y, automático, una vez 4 días antes del cierre a quien no respondió (9 a. m. a 9 p. m.) |
 | `pedir_ayuda_lectura` | Paso 3 de Disponibilidad; botones *Sí puedo* / *No puedo* |
-| `aviso_lectores` | Tablero de avisos |
+| `aviso_lectores` | Tablero de avisos, y aviso a quien se queda sin lectura (Vigilia Pascual, Secuencia) |
 
 El webhook (`/api/whatsapp/webhook`) atiende los botones: *Confirmo* confirma, *No podré* deja el
 puesto como «No podrá» y cancela sus recordatorios, *Sí puedo* asigna (ya confirmado) el primer puesto

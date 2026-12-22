@@ -321,3 +321,24 @@ summary.boton { background: var(--morado); color: #fff; border-radius: 6px; text
 .verificar-lector input[name="digitos"] { font-size: 2rem; letter-spacing: .5rem; text-align: center; max-width: 12rem; padding: .5rem; }
 .avisar-grupos { margin-top: 1rem; display: flex; flex-direction: column; gap: .4rem; }
 .avisar-grupos h3 { font-size: 1rem; margin: 0; }
+
+/* Lecturas especiales: "o bien", Vigilia Pascual y Secuencia */
+.panel-lecturas { border: 2px solid var(--borde); border-radius: 8px; padding: 1rem; background-color: var(--fondo); display: flex; flex-direction: column; gap: .6rem; }
+.panel-lecturas h3, .panel-lecturas p { margin: 0; }
+.panel-lecturas form { display: flex; flex-direction: column; gap: .6rem; align-items: flex-start; }
+.panel-lecturas form.fila { flex-direction: row; align-items: center; }
+.panel-lecturas summary, .lecturas-del-dia summary { cursor: pointer; padding: .3rem 0; }
+.lista-vigilia, .lista-avisos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .4rem; width: 100%; }
+.lista-vigilia label { display: flex; gap: .75rem; align-items: flex-start; border: 1px solid var(--borde); border-radius: 8px; padding: .6rem .75rem; cursor: pointer; }
+.lista-vigilia input { width: 1.4rem; height: 1.4rem; flex: none; }
+.lista-vigilia small { display: block; opacity: .8; }
+.lista-vigilia .no-se-lee strong, .lista-vigilia .no-se-lee small { text-decoration: line-through; opacity: .55; }
+.lista-avisos a.boton { display: inline-block; }
+.aviso-falta ul { margin: .3rem 0 0; padding-left: 1.2rem; }
+.aviso-falta a { color: inherit; }
+.puesto-renglon .cita-puesto { flex-basis: 100%; opacity: .85; }
+.dos-opciones { border-left: 4px solid var(--borde); padding-left: .75rem; }
+.dos-opciones ul { margin: .25rem 0 0; padding-left: 1.2rem; }
+.rol-lecturas .celda-lista ol { list-style: none; margin: 0; padding: 0; columns: 2; }
+.rol-lecturas .celda-lista li { break-inside: avoid; padding: .1rem 0; }
+.por-decidir { margin-bottom: 1rem; }
